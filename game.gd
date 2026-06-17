@@ -1363,7 +1363,8 @@ func _run_player_riichi_cutin_sequence(hand_idx: int, is_open: bool) -> void:
 
 	# 宣言牌がロン可能な場合はカットインをスキップ
 	if GameState.player_pending_riichi_discard_has_ron():
-		GameState.finish_player_riichi()
+		if GameState.finish_player_riichi():
+			_play_chara_voice("seplavo_riti")
 		_riichi_cutin_running = false
 		return
 
@@ -1375,7 +1376,8 @@ func _run_player_riichi_cutin_sequence(hand_idx: int, is_open: bool) -> void:
 	if SaveData.reach_cutin_enabled and _reach_cutin != null:
 		await _reach_cutin.play_cutin(_get_player_riichi_cutin_path(npc_riichi), _get_riichi_stick_target_position(0))
 	_refresh_riichi_stick_display()
-	GameState.finish_player_riichi()
+	if GameState.finish_player_riichi():
+		_play_chara_voice("seplavo_riti")
 	_riichi_cutin_running = false
 
 func _get_player_riichi_cutin_path(is_okkake: bool) -> String:
@@ -2616,8 +2618,6 @@ func _show_result_sequence(result: Dictionary, play_call_animation: bool = true)
 	var _bust_ids: Array = result.get("bust_player_indices", [])
 	if _bust_ids.is_empty() and result.get("bust_player_idx", -1) >= 0:
 		_bust_ids = [result.get("bust_player_idx")]
-	if 0 in _bust_ids:
-		_play_chara_voice("seplavo_make")
 	_prepare_win_result_panel(result)
 	await _reveal_win_result(result)
 	_finish_win_result_panel(result)

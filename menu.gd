@@ -9,10 +9,10 @@ const SLIDE_SEC := 0.55
 const SEATS := ["bottom", "right", "top"]
 const NPC_DESCRIPTIONS := {
 	"kuma_black": "くまぱぱの中に生まれた別の人格\nが具現化したくま",
-	"kuma_def": "普通の白くま。",
+	"kuma_def": "普通の白くま",
 	"kuma_hiyake": "南国在中のノリノリくま\n特性：ゼンツ",
-	"kuma_hokkyoku": "麻雀ぱぱに紛れ込んだ野生の熊。\n熊なのでツモ切りしかできない",
-	"kuma_megane": "眼鏡の分だけ賢い。\n特性：リーチにはオリ",
+	"kuma_hokkyoku": "麻雀ぱぱに紛れ込んだ野生の熊\n熊なのでツモ切りしかできない",
+	"kuma_megane": "眼鏡の分だけ賢い\n特性：リーチにはオリ",
 	"kuma_saibo": "AIによって命を吹き込まれた最強のNPC",
 }
 
@@ -643,6 +643,11 @@ func _on_exit_game_pressed() -> void:
 
 func _on_exit_confirm_yes_pressed() -> void:
 	SaveData.save_data()
+	_exit_confirm_popup.visible = false
+	var os_name := OS.get_name()
+	if os_name == "Android":
+		OS.kill(OS.get_process_id())
+		return
 	get_tree().quit()
 
 func _on_exit_confirm_no_pressed() -> void:
