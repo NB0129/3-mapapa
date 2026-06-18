@@ -181,8 +181,7 @@ func _enable_drag_scroll(content: RichTextLabel) -> void:
 
 
 func _credits_text() -> String:
-	return """[center][b]企画・ゲームデザイン・ディレクション
-デバッグ・制作・運営[/b]
+	return """[center][b]企画・ゲームデザイン・制作・運営[/b]
 狼天紅games
 
 [b]店舗協力・店舗素材提供[/b]
@@ -197,7 +196,7 @@ Godot Engine
 [b]UI・背景・キャラクター制作[/b]
 Adobe Firefly
 
-[b]BGM・オリジナルSE制作[/b]
+[b]オリジナルBGM・SE制作[/b]
 Suno
 
 [b]キャラクターボイス[/b]
