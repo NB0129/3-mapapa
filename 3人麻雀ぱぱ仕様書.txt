@@ -215,8 +215,8 @@
 --------------------------------------------------
 ■ 背景画像
 --------------------------------------------------
-  タイトル画面 : assets/bg/papataitle.webp（TextureRect・STRETCH_SCALE・画面高1080に合わせて中央配置）
-               表示要素はゲームスタートボタンのみ（背景に必要情報を記載）
+  タイトル画面 : assets/bg/bg_title_new.png（TextureRect・1920×1080・STRETCH_SCALE）
+               ゲームスタート・店舗情報・クレジットの3ボタンを表示
   メニュー画面 : assets/bg/bg_title.webp（TextureRect・1920×1080・STRETCH_KEEP_ASPECT_COVERED・全画面背景）
                背景の上に黒35%の半透明マスクを重ねてUIを読みやすくする
   ゲーム画面  : assets/bg/bg_takujou2.webp（TextureRect・1920×1080・STRETCH_KEEP_ASPECT_COVERED）

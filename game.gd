@@ -1359,22 +1359,24 @@ func _run_player_riichi_cutin_sequence(hand_idx: int, is_open: bool) -> void:
 		return
 	_refresh_scores()
 	_refresh_hand()
+	var npc_riichi: bool = GameState.players[1].is_riichi or GameState.players[2].is_riichi
 
 	# 宣言牌がロン可能な場合はカットインをスキップ
 	if GameState.player_pending_riichi_discard_has_ron():
-		GameState.finish_player_riichi()
+		if GameState.finish_player_riichi():
+			_play_chara_voice("mao_okkakeriti" if npc_riichi else "mao_senseiriti")
 		_riichi_cutin_running = false
 		return
 
 	# ロン不可の場合は通常通りカットインを再生
 	_status_label.text = "リーチ！"
 	_play_riichi_bgm()
-	var npc_riichi: bool = GameState.players[1].is_riichi or GameState.players[2].is_riichi
 	_play_chara_voice("mao_okkaketenpai" if npc_riichi else "mao_senseitenpai")
 	if SaveData.reach_cutin_enabled and _reach_cutin != null:
 		await _reach_cutin.play_cutin(_get_player_riichi_cutin_path(npc_riichi), _get_riichi_stick_target_position(0))
 	_refresh_riichi_stick_display()
-	GameState.finish_player_riichi()
+	if GameState.finish_player_riichi():
+		_play_chara_voice("mao_okkakeriti" if npc_riichi else "mao_senseiriti")
 	_riichi_cutin_running = false
 
 func _get_player_riichi_cutin_path(is_okkake: bool) -> String:
