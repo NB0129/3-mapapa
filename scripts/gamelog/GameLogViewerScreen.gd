@@ -31,7 +31,9 @@ var _hand_area: Control
 var _upper_discard_area: Control
 var _right_discard_area: Control
 var _player_discard_area: Control
-var _meld_area: Control
+var _player_meld_area: Control
+var _right_meld_area: Control
+var _upper_meld_area: Control
 var _slider: HSlider
 var _nav_prev_btn: Button
 var _nav_next_btn: Button
@@ -100,8 +102,10 @@ func _build_header() -> void:
 	header.add_child(title_lbl)
 
 	var back_btn := _make_button("← 戻る", Color(0.15, 0.22, 0.15))
-	back_btn.position = Vector2(1740, 6)
-	back_btn.custom_minimum_size = Vector2(150, 48)
+	back_btn.position = Vector2(1535, 6)
+	back_btn.custom_minimum_size = Vector2(375, 120)
+	back_btn.add_theme_font_size_override("font_size", 45)
+	back_btn.z_index = 20
 	back_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/gamelog/GameLogListScreen.tscn"))
 	header.add_child(back_btn)
 
@@ -208,6 +212,19 @@ func _build_center_area() -> void:
 	_player_discard_area.size = player_discard_panel.size
 	player_discard_panel.add_child(_player_discard_area)
 
+	# 副露はゲーム画面と同様、各家の手牌に隣接する位置へ表示する。
+	_upper_meld_area = Control.new()
+	_upper_meld_area.position = Vector2(490, 155)
+	_upper_meld_area.size = Vector2(310, 90)
+	_upper_meld_area.z_index = 4
+	panel.add_child(_upper_meld_area)
+
+	_right_meld_area = Control.new()
+	_right_meld_area.position = Vector2(1325, 155)
+	_right_meld_area.size = Vector2(84, 720)
+	_right_meld_area.z_index = 4
+	panel.add_child(_right_meld_area)
+
 
 func _build_right_panel() -> void:
 	var panel := _make_panel(Color(0.02, 0.08, 0.03, 0.74), Rect2(RIGHT_X, CONTENT_Y, RIGHT_W, 560))
@@ -237,14 +254,6 @@ func _build_bottom_area() -> void:
 	var hand_mask := _make_panel(Color(0.0, 0.0, 0.0, 0.50), Rect2(10, 881, 1900, 199))
 	add_child(hand_mask)
 
-	var meld_bg := _make_panel(Color(0.04, 0.10, 0.05, 0.55), Rect2(20, 802, 1060, 72))
-	add_child(meld_bg)
-	meld_bg.add_child(_make_label("副露:", Vector2(8, 8), 15))
-	_meld_area = Control.new()
-	_meld_area.position = Vector2(64, 6)
-	_meld_area.size = Vector2(988, 61)
-	meld_bg.add_child(_meld_area)
-
 	var hand_bg := Control.new()
 	hand_bg.position = Vector2(10, 750)
 	hand_bg.size = Vector2(1900, 330)
@@ -254,26 +263,34 @@ func _build_bottom_area() -> void:
 	_hand_area.size = Vector2(1880, TILE_H_HAND)
 	hand_bg.add_child(_hand_area)
 
-	var nav := _make_panel(Color(0.04, 0.12, 0.05, 0.80), Rect2(530, 732, 860, 56))
+	_player_meld_area = Control.new()
+	_player_meld_area.position = Vector2(20, 886)
+	_player_meld_area.size = Vector2(1870, TILE_H_HAND)
+	_player_meld_area.z_index = 4
+	add_child(_player_meld_area)
+
+	var nav := _make_panel(Color(0.04, 0.12, 0.05, 0.92), Rect2(10, 740, 1900, 140))
+	nav.z_index = 10
 	add_child(nav)
 
 	_nav_prev_btn = _make_button("◀", Color(0.15, 0.28, 0.15))
-	_nav_prev_btn.position = Vector2(10, 4)
-	_nav_prev_btn.custom_minimum_size = Vector2(70, 48)
-	_nav_prev_btn.add_theme_font_size_override("font_size", 26)
+	_nav_prev_btn.position = Vector2(10, 10)
+	_nav_prev_btn.custom_minimum_size = Vector2(175, 120)
+	_nav_prev_btn.add_theme_font_size_override("font_size", 65)
 	_nav_prev_btn.pressed.connect(_on_prev_turn)
 	nav.add_child(_nav_prev_btn)
 
 	_nav_next_btn = _make_button("▶", Color(0.15, 0.28, 0.15))
-	_nav_next_btn.position = Vector2(86, 4)
-	_nav_next_btn.custom_minimum_size = Vector2(70, 48)
-	_nav_next_btn.add_theme_font_size_override("font_size", 26)
+	_nav_next_btn.position = Vector2(195, 10)
+	_nav_next_btn.custom_minimum_size = Vector2(175, 120)
+	_nav_next_btn.add_theme_font_size_override("font_size", 65)
 	_nav_next_btn.pressed.connect(_on_next_turn)
 	nav.add_child(_nav_next_btn)
 
 	_slider = HSlider.new()
-	_slider.position = Vector2(168, 14)
+	_slider.position = Vector2(390, 32)
 	_slider.size = Vector2(420, 30)
+	_slider.scale = Vector2(2.5, 2.5)
 	_slider.min_value = -1
 	_slider.max_value = 0
 	_slider.step = 1
@@ -282,9 +299,9 @@ func _build_bottom_area() -> void:
 	nav.add_child(_slider)
 
 	_study_btn = _make_button("🔍 検討", Color(0.28, 0.18, 0.06))
-	_study_btn.position = Vector2(602, 4)
-	_study_btn.custom_minimum_size = Vector2(248, 48)
-	_study_btn.add_theme_font_size_override("font_size", 22)
+	_study_btn.position = Vector2(1460, 10)
+	_study_btn.custom_minimum_size = Vector2(420, 120)
+	_study_btn.add_theme_font_size_override("font_size", 44)
 	_study_btn.pressed.connect(_run_sim_analysis)
 	nav.add_child(_study_btn)
 
@@ -768,8 +785,11 @@ func _draw_discard_grid(area: Control, discards: Array, rotation_deg: float, ver
 
 
 func _rebuild_meld_view(turns: Array) -> void:
-	for ch in _meld_area.get_children():
-		ch.queue_free()
+	for area in [_player_meld_area, _right_meld_area, _upper_meld_area]:
+		if area == null:
+			continue
+		for ch in area.get_children():
+			ch.queue_free()
 	var max_t := mini(_turn_idx + 1, turns.size())
 	var melds: Array = [[], [], []]
 	for i in range(max_t):
@@ -781,31 +801,50 @@ func _rebuild_meld_view(turns: Array) -> void:
 		if meld != null and meld is Dictionary:
 			melds[p].append(meld)
 
-	var x := 0.0
-	for p in range(3):
-		if melds[p].is_empty():
-			continue
-		var pname := _player_name(p)
-		var lbl := _make_label(pname + ":", Vector2(x, 0), 14)
-		lbl.add_theme_color_override("font_color", Color(0.65, 0.80, 0.65))
-		_meld_area.add_child(lbl)
-		x += 58.0
-		for meld: Dictionary in melds[p]:
-			var tile_id: int = int(meld.get("tile_id", -1))
-			var type_str: String = str(meld.get("type", ""))
-			var count := 4 if type_str in ["ankan", "minkan", "kakan"] else 3
-			for _j in range(count):
-				var tex := _get_tile_texture({"id": tile_id, "is_red": false, "is_gold": false, "is_haku_pochi": false})
-				var trect := TextureRect.new()
-				trect.position = Vector2(x, 0)
-				trect.size = Vector2(TILE_W_MELD, TILE_H_MELD)
-				trect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				trect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				if tex:
-					trect.texture = tex
-				_meld_area.add_child(trect)
-				x += TILE_W_MELD + 2
-			x += 8
+	_draw_seat_melds(_player_meld_area, melds[0], 0, 102.0, 141.0)
+	_draw_seat_melds(_right_meld_area, melds[1], 1, 48.0, 66.0)
+	_draw_seat_melds(_upper_meld_area, melds[2], 2, 48.0, 66.0)
+
+
+func _draw_seat_melds(area: Control, melds: Array, player_idx: int, tile_w: float, tile_h: float) -> void:
+	if area == null or melds.is_empty():
+		return
+	var is_vertical := player_idx == 1
+	var base_angle := 90.0 if player_idx == 1 else (180.0 if player_idx == 2 else 0.0)
+	var gap := 2.0
+	var meld_gap := 8.0
+	var cursor := 0.0
+	if player_idx == 0:
+		var total_w := 0.0
+		for meld: Dictionary in melds:
+			var count := 4 if str(meld.get("type", "")) in ["ankan", "minkan", "kakan"] else 3
+			total_w += count * (tile_w + gap) + meld_gap
+		cursor = maxf(0.0, area.size.x - total_w)
+
+	var display_melds := melds.duplicate()
+	if player_idx == 0:
+		display_melds.reverse()
+	for meld: Dictionary in display_melds:
+		var tile_id := int(meld.get("tile_id", -1))
+		var count := 4 if str(meld.get("type", "")) in ["ankan", "minkan", "kakan"] else 3
+		var tex := _get_tile_texture({"id": tile_id, "is_red": false, "is_gold": false, "is_haku_pochi": false})
+		for _j in range(count):
+			var trect := TextureRect.new()
+			trect.size = Vector2(tile_w, tile_h)
+			trect.pivot_offset = Vector2(tile_w, tile_h) / 2.0
+			trect.rotation_degrees = base_angle
+			trect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			trect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			trect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if tex:
+				trect.texture = tex
+			if is_vertical:
+				trect.position = Vector2((area.size.x - tile_w) / 2.0, cursor)
+			else:
+				trect.position = Vector2(cursor, maxf(0.0, area.size.y - tile_h))
+			area.add_child(trect)
+			cursor += tile_w + gap
+		cursor += meld_gap
 
 
 # ============================================================
