@@ -768,7 +768,7 @@ func _on_game_started() -> void:
 	_hide_assist()
 	_status_label.text = "ゲーム開始！"
 	if GameState.kyoku == 1 and GameState.round_wind == MahjongLogic.EAST and GameState.honba == 0:
-		_play_chara_voice("seplavo_yoro2")
+		_play_chara_voice("mao_yorosiku")
 
 func _update_round_bgm() -> void:
 	var track: Dictionary = _next_bgm_track()
@@ -893,8 +893,8 @@ func _on_tile_discarded(_player_idx: int, _tile: Dictionary) -> void:
 
 func _on_tsumo_declared(_player_idx: int, _result: Dictionary) -> void:
 	_riichi_tsumogiri_timer_pending = false
-	if _player_idx == 0 and _result.has("haku_pochi_best_tile"):
-		_play_chara_voice("seplavo_potti")
+	if _player_idx == 0:
+		_play_chara_voice("mao_siropo" if _result.has("haku_pochi_best_tile") else "mao_tumo")
 	_refresh_all()
 
 func _on_ron_opportunity(_winner_idx: int, loser_idx: int, tile: Dictionary) -> void:
@@ -926,7 +926,7 @@ func _on_riichi_declared(player_idx: int) -> void:
 	if player_idx == 0:
 		_status_label.text = "リーチ！"
 		var npc_riichi: bool = GameState.players[1].is_riichi or GameState.players[2].is_riichi
-		_play_chara_voice("seplavo_gote" if npc_riichi else "seplavo_sennsei")
+		_play_chara_voice("mao_okkakeriti" if npc_riichi else "mao_senseiriti")
 		_play_riichi_bgm()
 	else:
 		var npc_id := _get_npc_id_for_player(player_idx)
@@ -1125,7 +1125,7 @@ func _play_riichi_bgm() -> void:
 func _play_chara_voice(voice_name: String) -> void:
 	match SaveData.selected_player_character:
 		"hachimi":
-			AudioManager.play_se("charavo/pl1_hatimi/" + voice_name)
+			AudioManager.play_se("charavo/pl2_hatimi2/" + voice_name)
 
 func _get_npc_id_for_player(player_idx: int) -> String:
 	if player_idx < 0 or player_idx >= GameState.players.size():
@@ -1248,7 +1248,7 @@ func _on_tile_button_pressed(idx: int) -> void:
 		if idx in _pon_selectable:
 			_pon_select_mode = false
 			_pon_selectable.clear()
-			_play_chara_voice("seplavo_pon")
+			_play_chara_voice("mao_pon")
 			GameState.player_pon(idx)
 			_set_action_buttons_state(false, false, false, false, false, false, false, false)
 			_refresh_hand()
@@ -1258,7 +1258,7 @@ func _on_tile_button_pressed(idx: int) -> void:
 			var kan_id: int = GameState.players[0].hand[idx].id
 			_kan_select_mode = false
 			_kan_selectable.clear()
-			_play_chara_voice("seplavo_kan")
+			_play_chara_voice("mao_kan")
 			if GameState.can_player_kakan() and _player_has_kakan_id(kan_id):
 				GameState.player_kakan(kan_id)
 			else:
@@ -1315,7 +1315,6 @@ func _on_tsumo_pressed() -> void:
 		return
 	_show_player_hand_as_touhai = true
 	_refresh_hand()
-	_play_chara_voice("seplavo_tumo")
 	GameState.player_tsumo()
 
 func _on_ron_pressed() -> void:
@@ -1323,7 +1322,7 @@ func _on_ron_pressed() -> void:
 		return
 	_show_player_hand_as_touhai = true
 	_refresh_hand()
-	_play_chara_voice("seplavo_ron")
+	_play_chara_voice("mao_ron")
 	GameState.player_ron()
 
 func _on_open_riichi_pressed() -> void:
@@ -1363,8 +1362,7 @@ func _run_player_riichi_cutin_sequence(hand_idx: int, is_open: bool) -> void:
 
 	# 宣言牌がロン可能な場合はカットインをスキップ
 	if GameState.player_pending_riichi_discard_has_ron():
-		if GameState.finish_player_riichi():
-			_play_chara_voice("seplavo_riti")
+		GameState.finish_player_riichi()
 		_riichi_cutin_running = false
 		return
 
@@ -1372,12 +1370,11 @@ func _run_player_riichi_cutin_sequence(hand_idx: int, is_open: bool) -> void:
 	_status_label.text = "リーチ！"
 	_play_riichi_bgm()
 	var npc_riichi: bool = GameState.players[1].is_riichi or GameState.players[2].is_riichi
-	_play_chara_voice("seplavo_gote" if npc_riichi else "seplavo_sennsei")
+	_play_chara_voice("mao_okkaketenpai" if npc_riichi else "mao_senseitenpai")
 	if SaveData.reach_cutin_enabled and _reach_cutin != null:
 		await _reach_cutin.play_cutin(_get_player_riichi_cutin_path(npc_riichi), _get_riichi_stick_target_position(0))
 	_refresh_riichi_stick_display()
-	if GameState.finish_player_riichi():
-		_play_chara_voice("seplavo_riti")
+	GameState.finish_player_riichi()
 	_riichi_cutin_running = false
 
 func _get_player_riichi_cutin_path(is_okkake: bool) -> String:
@@ -1418,7 +1415,7 @@ func _on_pon_pressed() -> void:
 		_refresh_hand()
 		_set_action_buttons_state(false, false, false, true, false, false, false, false)
 		return
-	_play_chara_voice("seplavo_pon")
+	_play_chara_voice("mao_pon")
 	GameState.player_pon()
 	_set_action_buttons_state(false, false, false, false, false, false, false, false)
 
@@ -1440,7 +1437,7 @@ func _on_kan_pressed() -> void:
 		_refresh_hand()
 		_set_action_buttons_state(false, false, false, true, false, false, false, false)
 		return
-	_play_chara_voice("seplavo_kan")
+	_play_chara_voice("mao_kan")
 	_btn_skip.tooltip_text = "キャンセル"
 	# ACTION_WAIT中に大明槓可なら大明槓、次に加槓、それ以外は暗槓
 	if GameState.phase == GameState.Phase.ACTION_WAIT and GameState.action_minkan_possible:
@@ -2618,6 +2615,8 @@ func _show_result_sequence(result: Dictionary, play_call_animation: bool = true)
 	var _bust_ids: Array = result.get("bust_player_indices", [])
 	if _bust_ids.is_empty() and result.get("bust_player_idx", -1) >= 0:
 		_bust_ids = [result.get("bust_player_idx")]
+	if play_call_animation and 0 in _bust_ids:
+		_play_chara_voice("mao_tobi")
 	_prepare_win_result_panel(result)
 	await _reveal_win_result(result)
 	_finish_win_result_panel(result)
@@ -2800,7 +2799,7 @@ func _play_result_chara_animation(result: Dictionary) -> void:
 	tween.tween_property(chara_sprite, "position", Vector2(dest_x, chara_y), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tween.finished
 	if winner_idx == 0:
-		_play_chara_voice("seplavo_hora")
+		_play_chara_voice("mao_rizaruto")
 
 func _get_result_chara_size(result: Dictionary) -> Vector2:
 	match _get_result_winner_npc_id(result):
