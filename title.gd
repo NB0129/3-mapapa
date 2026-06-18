@@ -106,7 +106,7 @@ func _build_store_popup() -> Control:
 	panel.add_child(logo)
 
 	var description := _make_label(
-		"山手線御徒町駅から徒歩1分\n\n東京でフリー三麻を打つなら、\nぜひ3人麻雀ぱぱへ\n\nセット料金：1卓1時間1,200円",
+		"山手線御徒町駅から徒歩1分\n東京でフリー三麻を打つなら、\nぜひ3人麻雀ぱぱへ\nセット料金：1卓1時間1,200円",
 		Rect2(790, 420, 700, 275), 34, HORIZONTAL_ALIGNMENT_CENTER
 	)
 	description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -147,16 +147,37 @@ func _build_credits_popup() -> Control:
 	credits.bbcode_enabled = true
 	credits.fit_content = false
 	credits.scroll_active = true
+	credits.selection_enabled = false
 	credits.add_theme_font_size_override("normal_font_size", 25)
 	credits.add_theme_font_size_override("bold_font_size", 29)
 	credits.add_theme_color_override("default_color", Color("352f2d"))
 	credits.text = _credits_text()
 	panel.add_child(credits)
+	_enable_drag_scroll(credits)
 
 	var close_button := _make_text_button("戻る", Rect2(1325, 35, 165, 68), Color("d54a6d"), 28)
 	close_button.pressed.connect(overlay.hide)
 	panel.add_child(close_button)
 	return overlay
+
+
+func _enable_drag_scroll(content: RichTextLabel) -> void:
+	var scroll_bar: VScrollBar = content.get_v_scroll_bar()
+	content.set_meta("touch_drag_active", false)
+	content.gui_input.connect(func(event: InputEvent) -> void:
+		var drag_y := 0.0
+		if event is InputEventScreenTouch:
+			content.set_meta("touch_drag_active", event.pressed)
+		elif event is InputEventScreenDrag:
+			content.set_meta("touch_drag_active", true)
+			drag_y = event.relative.y
+		elif event is InputEventMouseMotion:
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT and not content.get_meta("touch_drag_active", false):
+				drag_y = event.relative.y
+		if not is_zero_approx(drag_y):
+			scroll_bar.value -= drag_y
+			content.accept_event()
+	)
 
 
 func _credits_text() -> String:
