@@ -149,11 +149,12 @@ func _build_left_panel() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(6, 44)
 	scroll.size = Vector2(LEFT_W - 12, 510)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	panel.add_child(scroll)
 
 	_result_list = VBoxContainer.new()
-	_result_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_result_list.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_result_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_result_list)
 	_enable_drag_scroll(scroll, panel)
@@ -445,11 +446,9 @@ func _rebuild_sim_list(actual_discard_id: int) -> void:
 		var shanten_val: int = int(r.get("shanten", 99))
 		var eff: Dictionary = r.get("effective_tiles", {})
 		var eff_keys: Array = eff.keys()
-		var panel_w := 444.0
 		var tile_slot := EFF_W + 36.0
-		var eff_cols := maxi(1, int(panel_w / tile_slot))
-		var eff_rows_n := ceili(float(eff_keys.size()) / float(eff_cols)) if eff_keys.size() > 0 else 0
-		var row_h := 118.0 + float(eff_rows_n) * (EFF_H + 8.0) + 8.0
+		var panel_w := maxf(444.0, 12.0 + float(eff_keys.size()) * tile_slot)
+		var row_h := 179.0 if eff_keys.size() > 0 else 126.0
 
 		var row := Panel.new()
 		row.custom_minimum_size = Vector2(panel_w, row_h)
@@ -509,15 +508,10 @@ func _rebuild_sim_list(actual_discard_id: int) -> void:
 		stat_lbl.add_theme_color_override("font_color", Color(0.65, 0.90, 1.0))
 		row.add_child(stat_lbl)
 
-		# 3行目以降: 有効牌グリッド（画像 + ×枚数、折り返しあり）
+		# 3行目: 有効牌を横一列表示し、はみ出した分は横スクロールで確認する。
 		var ex := 6.0
 		var ey := 118.0
-		var col := 0
 		for gid: int in eff_keys:
-			if col >= eff_cols:
-				col = 0
-				ex = 6.0
-				ey += EFF_H + 8.0
 			var tex := _get_tile_texture({"id": gid, "is_red": false, "is_gold": false, "is_haku_pochi": false})
 			if tex:
 				var ti := TextureRect.new()
@@ -531,7 +525,6 @@ func _rebuild_sim_list(actual_discard_id: int) -> void:
 			cnt_lbl.add_theme_color_override("font_color", Color(0.65, 0.80, 0.65))
 			row.add_child(cnt_lbl)
 			ex += tile_slot
-			col += 1
 
 		_result_list.add_child(row)
 
