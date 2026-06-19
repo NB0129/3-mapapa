@@ -1,6 +1,6 @@
 extends Node
 
-const SCREENSHOT_DIR := "user://screenshots"
+const SCREENSHOT_FOLDER_NAME := "3人麻雀ぱぱ"
 const OUTPUT_SIZE := Vector2i(1920, 1080)
 
 var _capture_in_progress: bool = false
@@ -25,7 +25,7 @@ func capture_screenshot() -> void:
 	if image.get_size() != OUTPUT_SIZE:
 		image.resize(OUTPUT_SIZE.x, OUTPUT_SIZE.y, Image.INTERPOLATE_LANCZOS)
 
-	var directory_abs := ProjectSettings.globalize_path(SCREENSHOT_DIR)
+	var directory_abs := _get_screenshot_directory()
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(directory_abs)
 	if mkdir_error != OK:
 		_capture_in_progress = false
@@ -36,21 +36,27 @@ func capture_screenshot() -> void:
 	var filename := "mapapa_%04d%02d%02d_%02d%02d%02d.png" % [
 		now.year, now.month, now.day, now.hour, now.minute, now.second,
 	]
-	var save_path := SCREENSHOT_DIR.path_join(filename)
+	var save_path := directory_abs.path_join(filename)
 	var duplicate_number := 2
 	while FileAccess.file_exists(save_path):
 		filename = "mapapa_%04d%02d%02d_%02d%02d%02d_%d.png" % [
 			now.year, now.month, now.day, now.hour, now.minute, now.second, duplicate_number,
 		]
-		save_path = SCREENSHOT_DIR.path_join(filename)
+		save_path = directory_abs.path_join(filename)
 		duplicate_number += 1
 	var save_error := image.save_png(save_path)
 	_capture_in_progress = false
 	if save_error != OK:
 		_show_notice("スクリーンショットを保存できませんでした", true)
 		return
-	print("スクリーンショット保存: ", ProjectSettings.globalize_path(save_path))
-	_show_notice("保存しました：" + filename)
+	print("スクリーンショット保存: ", save_path)
+	_show_notice("ピクチャー / 3人麻雀ぱぱ に保存しました：" + filename)
+
+func _get_screenshot_directory() -> String:
+	var pictures_dir := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	if pictures_dir.is_empty():
+		pictures_dir = OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP)
+	return pictures_dir.path_join(SCREENSHOT_FOLDER_NAME)
 
 func _crop_to_16_by_9(image: Image) -> Image:
 	var size := image.get_size()
