@@ -79,6 +79,7 @@ var ura_dora_indicators: Array = []
 
 var current_player: int = 0
 var dealer: int = 0
+var starting_dealer: int = 0
 var round_wind: int = 0
 var kyoku: int = 1
 var honba: int = 0
@@ -166,6 +167,7 @@ func start_match() -> void:
 		var fallback_id := "kuma_def" if players.size() == 1 else "kuma_hiyake"
 		players.append(_make_player(SaveData.get_npc_name(fallback_id), true, MahjongLogic.SOUTH if players.size() == 1 else MahjongLogic.WEST, fallback_id))
 	dealer = _find_dealer_index()
+	starting_dealer = dealer
 	_recorder = GameLogRecorder.new()
 	_recorder.start_game(players)
 	_start_kyoku()
@@ -2279,9 +2281,17 @@ func _apply_oorasu_end_policy(result: Dictionary, dealer_continues: bool) -> voi
 func _is_top_score(player_idx: int) -> bool:
 	var score: int = int(players[player_idx].score)
 	for i in range(players.size()):
-		if i != player_idx and int(players[i].score) > score:
+		if i == player_idx:
+			continue
+		var other_score: int = int(players[i].score)
+		if other_score > score or (other_score == score and _starting_seat_priority(i) < _starting_seat_priority(player_idx)):
 			return false
 	return true
+
+func _starting_seat_priority(player_idx: int) -> int:
+	if players.is_empty():
+		return player_idx
+	return (player_idx - starting_dealer + players.size()) % players.size()
 
 func _find_dealer_index() -> int:
 	for i in range(players.size()):
@@ -2325,7 +2335,11 @@ func _compute_session_result() -> void:
 	var sorted: Array = []
 	for i in range(players.size()):
 		sorted.append({"idx": i, "score": players[i].score})
-	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.score > b.score)
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.score) != int(b.score):
+			return int(a.score) > int(b.score)
+		return _starting_seat_priority(int(a.idx)) < _starting_seat_priority(int(b.idx))
+	)
 
 	# ウマ設定（1位+20000、3位-20000、2位なし）
 	var uma: Array = [0, 0, 0]

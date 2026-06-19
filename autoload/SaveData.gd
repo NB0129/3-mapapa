@@ -1,6 +1,8 @@
 extends Node
 
 const SAVE_PATH := "user://savedata.json"
+const SAVE_TEMP_PATH := "user://savedata.tmp"
+const SAVE_BACKUP_PATH := "user://savedata.backup.json"
 const DEFAULT_NPC_SEATS := {"bottom": "kuma_def", "right": "kuma_hiyake", "top": ""}
 const DEFAULT_NPC_IDS := ["kuma_def", "kuma_hiyake"]
 
@@ -47,6 +49,7 @@ var assist_enabled: bool = true
 var assist_mode: int = 2 # 0=OFF, 1=star only, 2=star + panel
 var reach_cutin_enabled: bool = true
 var naki_enabled: bool = true
+var _main_save_is_valid: bool = true
 
 func _ready() -> void:
 	load_data()
@@ -67,25 +70,54 @@ func save_data() -> void:
 		"reach_cutin_enabled": reach_cutin_enabled,
 		"naki_enabled": naki_enabled,
 	}
-	var f: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data))
-		f.close()
+	var f: FileAccess = FileAccess.open(SAVE_TEMP_PATH, FileAccess.WRITE)
+	if not f:
+		push_error("セーブ用一時ファイルを開けませんでした")
+		return
+	f.store_string(JSON.stringify(data))
+	f.flush()
+	f.close()
+
+	var save_abs := ProjectSettings.globalize_path(SAVE_PATH)
+	var temp_abs := ProjectSettings.globalize_path(SAVE_TEMP_PATH)
+	var backup_abs := ProjectSettings.globalize_path(SAVE_BACKUP_PATH)
+	if FileAccess.file_exists(SAVE_PATH):
+		if _main_save_is_valid:
+			if FileAccess.file_exists(SAVE_BACKUP_PATH):
+				DirAccess.remove_absolute(backup_abs)
+			var backup_error := DirAccess.rename_absolute(save_abs, backup_abs)
+			if backup_error != OK:
+				DirAccess.remove_absolute(temp_abs)
+				push_error("既存セーブのバックアップに失敗しました: %s" % backup_error)
+				return
+		else:
+			DirAccess.remove_absolute(save_abs)
+	var save_error := DirAccess.rename_absolute(temp_abs, save_abs)
+	if save_error != OK:
+		if not FileAccess.file_exists(SAVE_PATH) and FileAccess.file_exists(SAVE_BACKUP_PATH):
+			DirAccess.rename_absolute(backup_abs, save_abs)
+		push_error("セーブファイルの確定に失敗しました: %s" % save_error)
+		return
+	_main_save_is_valid = true
 
 func load_data() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
-	var f: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if not f:
-		return
-	var result: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
-	if typeof(result) != TYPE_DICTIONARY:
-		return
-	var d: Dictionary = result
+	var d := _read_save_dictionary(SAVE_PATH)
+	if d.is_empty():
+		d = _read_save_dictionary(SAVE_BACKUP_PATH)
+		if d.is_empty():
+			return
+		_main_save_is_valid = false
+		push_warning("メインセーブを読み込めなかったため、バックアップを使用しました")
+	else:
+		_main_save_is_valid = true
 	total_p        = d.get("total_p", 0)
 	dan            = d.get("dan", 1)
 	dan_plus       = d.get("dan_plus", 0)
+	if dan > 10:
+		dan_plus += dan - 10
+		dan = 10
+	dan = maxi(dan, 1)
+	dan_plus = maxi(dan_plus, 0)
 	dan_points     = d.get("dan_points", 0)
 	total_games    = d.get("total_games", 0)
 	rank_count     = d.get("rank_count", [0, 0, 0])
@@ -115,6 +147,18 @@ func load_data() -> void:
 	if is_equal_approx(bgm_volume, 0.15) and is_equal_approx(se_volume, 0.5):
 		bgm_volume = AudioManager.DEFAULT_BGM_VOLUME
 		se_volume = AudioManager.DEFAULT_SE_VOLUME
+
+func _read_save_dictionary(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if not f:
+		return {}
+	var result: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(result) != TYPE_DICTIONARY:
+		return {}
+	return result
 
 func _normalize_npc_ids(ids: Array) -> Array:
 	var result: Array = []
@@ -226,9 +270,10 @@ func _update_dan(rank: int, second_score: int) -> void:
 
 	while dan_points >= 10:
 		dan_points -= 10
-		if dan <= 10:
+		if dan < 10:
 			dan += 1
 		else:
+			dan = 10
 			dan_plus += 1
 
 	while dan_points < 0:
@@ -242,9 +287,9 @@ func _update_dan(rank: int, second_score: int) -> void:
 			dan_points = 0  # 初段0pが下限
 
 func get_dan_name() -> String:
-	if dan <= 10:
-		return str(dan) + "段"
-	return "10段+" + str(dan_plus)
+	if dan_plus > 0:
+		return "10段+" + str(dan_plus)
+	return str(clampi(dan, 1, 10)) + "段"
 
 func get_stats_summary() -> String:
 	if total_games == 0:
