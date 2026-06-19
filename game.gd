@@ -4631,7 +4631,6 @@ func _show_assist(results: Array, hand: Array) -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_assist_panel.add_child(scroll)
-	_enable_assist_drag_scroll(scroll)
 
 	var content := Control.new()
 	content.custom_minimum_size = Vector2(444, 1)
@@ -4760,26 +4759,40 @@ func _show_assist(results: Array, hand: Array) -> void:
 				break
 		py += row_h + 8.0
 	content.custom_minimum_size = Vector2(444, py)
+	_enable_assist_drag_scroll(scroll)
 
 	_place_assist_star(hand, best_tile_id)
 	_assist_panel.visible = true
 
 
 func _enable_assist_drag_scroll(scroll: ScrollContainer) -> void:
-	scroll.set_meta("touch_drag_active", false)
-	scroll.gui_input.connect(func(event: InputEvent) -> void:
+	# 子の候補パネルが入力を受けても確実にドラッグできるよう、本文上へ専用面を重ねる。
+	# 右端は空け、従来どおりスクロールバーも直接操作できるようにする。
+	var drag_surface := Control.new()
+	drag_surface.position = scroll.position
+	drag_surface.size = Vector2(scroll.size.x - 32.0, scroll.size.y)
+	drag_surface.mouse_filter = Control.MOUSE_FILTER_STOP
+	drag_surface.z_index = 5
+	drag_surface.set_meta("touch_drag_active", false)
+	_assist_panel.add_child(drag_surface)
+	drag_surface.gui_input.connect(func(event: InputEvent) -> void:
 		var drag_y := 0.0
 		if event is InputEventScreenTouch:
-			scroll.set_meta("touch_drag_active", event.pressed)
+			drag_surface.set_meta("touch_drag_active", event.pressed)
 		elif event is InputEventScreenDrag:
-			scroll.set_meta("touch_drag_active", true)
+			drag_surface.set_meta("touch_drag_active", true)
 			drag_y = event.relative.y
 		elif event is InputEventMouseMotion:
-			if event.button_mask & MOUSE_BUTTON_MASK_LEFT and not scroll.get_meta("touch_drag_active", false):
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT and not drag_surface.get_meta("touch_drag_active", false):
 				drag_y = event.relative.y
+		elif event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				drag_y = 72.0 * event.factor
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				drag_y = -72.0 * event.factor
 		if not is_zero_approx(drag_y):
 			scroll.scroll_vertical -= int(round(drag_y))
-			scroll.accept_event()
+			drag_surface.accept_event()
 	)
 
 
