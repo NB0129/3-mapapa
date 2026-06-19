@@ -4628,7 +4628,7 @@ func _show_assist(results: Array, hand: Array) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(4, 46)
 	scroll.size = Vector2(452, 724)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_assist_panel.add_child(scroll)
 
@@ -4636,12 +4636,13 @@ func _show_assist(results: Array, hand: Array) -> void:
 	content.custom_minimum_size = Vector2(444, 1)
 	scroll.add_child(content)
 
-	var top3 := results.slice(0, mini(3, results.size()))
-	var best_tile_id: int = int(top3[0].get("tile_id", -1)) if top3.size() > 0 else -1
+	var display_results := results
+	var best_tile_id: int = int(display_results[0].get("tile_id", -1)) if not display_results.is_empty() else -1
 
 	var py := 0.0
-	for i in range(top3.size()):
-		var r: Dictionary = top3[i]
+	var content_w := 444.0
+	for i in range(display_results.size()):
+		var r: Dictionary = display_results[i]
 		var is_best: bool = (i == 0)
 		var shanten_val: int = int(r.get("shanten", 99))
 
@@ -4755,10 +4756,17 @@ func _show_assist(results: Array, hand: Array) -> void:
 			ecnt.add_theme_color_override("font_color", Color(0.45, 0.45, 0.45) if is_zero_wait else Color(0.7, 0.8, 0.7))
 			row.add_child(ecnt)
 			ex += 65.0
-			if ex > 390:
-				break
+
+		# 長い文言や有効牌が右端を超える場合は、実際の内容幅まで横スクロール可能にする。
+		var row_w := 444.0
+		for child in row.get_children():
+			if child is Control:
+				var ctrl := child as Control
+				row_w = maxf(row_w, ctrl.position.x + maxf(ctrl.size.x, ctrl.get_combined_minimum_size().x) + 8.0)
+		row.custom_minimum_size = Vector2(row_w, row_h)
+		content_w = maxf(content_w, row.position.x + row_w)
 		py += row_h + 8.0
-	content.custom_minimum_size = Vector2(444, py)
+	content.custom_minimum_size = Vector2(content_w, py)
 	_enable_assist_drag_scroll(scroll)
 
 	_place_assist_star(hand, best_tile_id)
@@ -4770,28 +4778,29 @@ func _enable_assist_drag_scroll(scroll: ScrollContainer) -> void:
 	# 右端は空け、従来どおりスクロールバーも直接操作できるようにする。
 	var drag_surface := Control.new()
 	drag_surface.position = scroll.position
-	drag_surface.size = Vector2(scroll.size.x - 32.0, scroll.size.y)
+	drag_surface.size = Vector2(scroll.size.x - 32.0, scroll.size.y - 32.0)
 	drag_surface.mouse_filter = Control.MOUSE_FILTER_STOP
 	drag_surface.z_index = 5
 	drag_surface.set_meta("touch_drag_active", false)
 	_assist_panel.add_child(drag_surface)
 	drag_surface.gui_input.connect(func(event: InputEvent) -> void:
-		var drag_y := 0.0
+		var drag_delta := Vector2.ZERO
 		if event is InputEventScreenTouch:
 			drag_surface.set_meta("touch_drag_active", event.pressed)
 		elif event is InputEventScreenDrag:
 			drag_surface.set_meta("touch_drag_active", true)
-			drag_y = event.relative.y
+			drag_delta = event.relative
 		elif event is InputEventMouseMotion:
 			if event.button_mask & MOUSE_BUTTON_MASK_LEFT and not drag_surface.get_meta("touch_drag_active", false):
-				drag_y = event.relative.y
+				drag_delta = event.relative
 		elif event is InputEventMouseButton and event.pressed:
 			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-				drag_y = 72.0 * event.factor
+				drag_delta.y = 72.0 * event.factor
 			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-				drag_y = -72.0 * event.factor
-		if not is_zero_approx(drag_y):
-			scroll.scroll_vertical -= int(round(drag_y))
+				drag_delta.y = -72.0 * event.factor
+		if not drag_delta.is_zero_approx():
+			scroll.scroll_horizontal -= int(round(drag_delta.x))
+			scroll.scroll_vertical -= int(round(drag_delta.y))
 			drag_surface.accept_event()
 	)
 
