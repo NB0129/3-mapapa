@@ -104,10 +104,12 @@ func _build_header() -> void:
 	var back_btn := _make_button("← 戻る", Color(0.15, 0.22, 0.15))
 	back_btn.position = Vector2(1535, 6)
 	back_btn.custom_minimum_size = Vector2(375, 120)
+	back_btn.size = back_btn.custom_minimum_size
 	back_btn.add_theme_font_size_override("font_size", 45)
 	back_btn.z_index = 20
 	back_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/gamelog/GameLogListScreen.tscn"))
-	header.add_child(back_btn)
+	# 高さ60pxのヘッダー配下では、はみ出した下半分が入力判定外になるため画面直下へ置く。
+	add_child(back_btn)
 
 
 func _build_tabs() -> void:
