@@ -137,6 +137,7 @@ const CUTIN_REACH_SCENE := preload("res://CutinReach.tscn")
 const RULE_BOOK := preload("res://rule_book_data.gd")
 const ACTION_IMAGE_BUTTON_SIZE := Vector2(480, 200)
 const SCREEN_SIZE := Vector2(1920, 1080)
+const DRAW_RESULT_PANEL_RECT := Rect2(530, 280, 860, 520)
 const RESULT_PANEL_RECT := Rect2(530, 20, 1370, 1040)
 const RESULT_STEP_DELAY := 0.2
 const NPC_HAND_TEXTURE_PATHS := {
@@ -2577,9 +2578,7 @@ func _show_result_sequence(result: Dictionary, play_call_animation: bool = true)
 	if result.get("draw", false):
 		await _reveal_draw_tenpai_hands(result)
 		_clear_result_dynamic_nodes()
-		_msg_panel.position = Vector2(530, 280)
-		_msg_panel.size = Vector2(860, 520)
-		_msg_panel.custom_minimum_size = Vector2(860, 520)
+		_set_msg_panel_rect(DRAW_RESULT_PANEL_RECT)
 		_msg_label.position = Vector2(30, 30)
 		_msg_label.size = Vector2(620, 420)
 		_msg_label.visible = true
@@ -2829,9 +2828,7 @@ func _get_result_chara_scale(result: Dictionary, texture_size: Vector2, target_s
 	return Vector2.ONE * s
 
 func _prepare_win_result_panel(result: Dictionary) -> void:
-	_msg_panel.position = RESULT_PANEL_RECT.position
-	_msg_panel.size = RESULT_PANEL_RECT.size
-	_msg_panel.custom_minimum_size = RESULT_PANEL_RECT.size
+	_set_msg_panel_rect(RESULT_PANEL_RECT)
 	_msg_panel.visible = true
 	_msg_label.text = ""
 	_msg_label.visible = false
@@ -2846,6 +2843,15 @@ func _prepare_win_result_panel(result: Dictionary) -> void:
 	_btn_table_view.custom_minimum_size = Vector2(220, 58)
 	_btn_table_view.size = _btn_table_view.custom_minimum_size
 	_btn_table_view.visible = false
+
+
+func _set_msg_panel_rect(rect: Rect2) -> void:
+	# 前回の大判リザルトの最小サイズが残っていても、先に制約を解除して確実に縮小する。
+	_msg_panel.custom_minimum_size = Vector2.ZERO
+	_msg_panel.position = rect.position
+	_msg_panel.size = rect.size
+	_msg_panel.custom_minimum_size = rect.size
+	_msg_panel.size = rect.size
 
 func _finish_win_result_panel(_result: Dictionary) -> void:
 	_btn_table_view.visible = true
