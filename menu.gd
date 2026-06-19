@@ -555,6 +555,7 @@ func _build_rules_popup() -> Panel:
 	_rules_body_label.add_theme_color_override("font_color", Color(0.96, 0.96, 0.90))
 	_rules_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	scroll.add_child(_rules_body_label)
+	_enable_drag_scroll(scroll, panel)
 	_select_rule_tab(0)
 	return panel
 
@@ -571,6 +572,35 @@ func _reset_rules_scroll() -> void:
 	if _rules_scroll != null:
 		_rules_scroll.scroll_vertical = 0
 		_rules_scroll.scroll_horizontal = 0
+
+func _enable_drag_scroll(scroll: ScrollContainer, surface_parent: Control) -> void:
+	var drag_surface := Control.new()
+	drag_surface.position = scroll.position
+	drag_surface.size = Vector2(scroll.size.x - 32.0, scroll.size.y - 32.0)
+	drag_surface.mouse_filter = Control.MOUSE_FILTER_STOP
+	drag_surface.z_index = 5
+	drag_surface.set_meta("touch_drag_active", false)
+	surface_parent.add_child(drag_surface)
+	drag_surface.gui_input.connect(func(event: InputEvent) -> void:
+		var drag_delta := Vector2.ZERO
+		if event is InputEventScreenTouch:
+			drag_surface.set_meta("touch_drag_active", event.pressed)
+		elif event is InputEventScreenDrag:
+			drag_surface.set_meta("touch_drag_active", true)
+			drag_delta = event.relative
+		elif event is InputEventMouseMotion:
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT and not drag_surface.get_meta("touch_drag_active", false):
+				drag_delta = event.relative
+		elif event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				drag_delta.y = 72.0 * event.factor
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				drag_delta.y = -72.0 * event.factor
+		if not drag_delta.is_zero_approx():
+			scroll.scroll_horizontal -= int(round(drag_delta.x))
+			scroll.scroll_vertical -= int(round(drag_delta.y))
+			drag_surface.accept_event()
+	)
 
 func _build_settings_popup() -> Panel:
 	var panel := _make_panel(Color(0.06, 0.07, 0.12, 0.96), Rect2(570, 210, 780, 560))

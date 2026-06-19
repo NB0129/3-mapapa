@@ -156,6 +156,37 @@ func _build_left_panel() -> void:
 	_result_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_result_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_result_list)
+	_enable_drag_scroll(scroll, panel)
+
+
+func _enable_drag_scroll(scroll: ScrollContainer, surface_parent: Control) -> void:
+	var drag_surface := Control.new()
+	drag_surface.position = scroll.position
+	drag_surface.size = Vector2(scroll.size.x - 32.0, scroll.size.y - 32.0)
+	drag_surface.mouse_filter = Control.MOUSE_FILTER_STOP
+	drag_surface.z_index = 5
+	drag_surface.set_meta("touch_drag_active", false)
+	surface_parent.add_child(drag_surface)
+	drag_surface.gui_input.connect(func(event: InputEvent) -> void:
+		var drag_delta := Vector2.ZERO
+		if event is InputEventScreenTouch:
+			drag_surface.set_meta("touch_drag_active", event.pressed)
+		elif event is InputEventScreenDrag:
+			drag_surface.set_meta("touch_drag_active", true)
+			drag_delta = event.relative
+		elif event is InputEventMouseMotion:
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT and not drag_surface.get_meta("touch_drag_active", false):
+				drag_delta = event.relative
+		elif event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				drag_delta.y = 72.0 * event.factor
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				drag_delta.y = -72.0 * event.factor
+		if not drag_delta.is_zero_approx():
+			scroll.scroll_horizontal -= int(round(drag_delta.x))
+			scroll.scroll_vertical -= int(round(drag_delta.y))
+			drag_surface.accept_event()
+	)
 
 
 func _build_center_area() -> void:

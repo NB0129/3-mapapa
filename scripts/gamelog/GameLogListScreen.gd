@@ -23,8 +23,10 @@ func _build_ui() -> void:
 	title_lbl.add_theme_color_override("font_color", Color(0.95, 0.88, 0.55))
 	header.add_child(title_lbl)
 	var back_btn := _make_button("← 戻る", Color(0.22, 0.22, 0.30))
-	back_btn.position = Vector2(1730, 10)
-	back_btn.custom_minimum_size = Vector2(150, 52)
+	back_btn.position = Vector2(1535, 6)
+	back_btn.custom_minimum_size = Vector2(375, 120)
+	back_btn.add_theme_font_size_override("font_size", 45)
+	back_btn.z_index = 20
 	back_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://Menu.tscn"))
 	header.add_child(back_btn)
 

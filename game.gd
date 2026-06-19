@@ -4363,6 +4363,7 @@ func _build_rules_popup() -> Panel:
 	_rules_body_label.add_theme_color_override("font_color", Color(0.96, 0.96, 0.90))
 	_rules_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	scroll.add_child(_rules_body_label)
+	_enable_drag_scroll(scroll, panel)
 	_select_rule_tab(0)
 	return panel
 
@@ -4775,13 +4776,13 @@ func _show_assist(results: Array, hand: Array) -> void:
 		content_w = maxf(content_w, row.position.x + row_w)
 		py += row_h + 8.0
 	content.custom_minimum_size = Vector2(content_w, py)
-	_enable_assist_drag_scroll(scroll)
+	_enable_drag_scroll(scroll, _assist_panel)
 
 	_place_assist_star(hand, best_tile_id)
 	_assist_panel.visible = true
 
 
-func _enable_assist_drag_scroll(scroll: ScrollContainer) -> void:
+func _enable_drag_scroll(scroll: ScrollContainer, surface_parent: Control) -> void:
 	# 子の候補パネルが入力を受けても確実にドラッグできるよう、本文上へ専用面を重ねる。
 	# 右端は空け、従来どおりスクロールバーも直接操作できるようにする。
 	var drag_surface := Control.new()
@@ -4790,7 +4791,7 @@ func _enable_assist_drag_scroll(scroll: ScrollContainer) -> void:
 	drag_surface.mouse_filter = Control.MOUSE_FILTER_STOP
 	drag_surface.z_index = 5
 	drag_surface.set_meta("touch_drag_active", false)
-	_assist_panel.add_child(drag_surface)
+	surface_parent.add_child(drag_surface)
 	drag_surface.gui_input.connect(func(event: InputEvent) -> void:
 		var drag_delta := Vector2.ZERO
 		if event is InputEventScreenTouch:
