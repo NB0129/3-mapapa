@@ -368,7 +368,8 @@
 ■ 牌画像ファイル（WebP形式）
 --------------------------------------------------
   res://assets/tiles/
-    hai_m_1〜9.webp      萬子
+    hai_m_1.webp         1萬
+    hai_m_9.webp         9萬
     hai_pi_1〜9.webp     筒子（5筒は hai_pi_5a.webp が赤）
     hai_pi_8k.webp       金8筒
     hai_so_1〜9.webp     索子（5索は hai_so_5a.webp が赤）
@@ -389,10 +390,10 @@
   - `touhai_*_auto.webp` は `hai_hai3` ベースへ全面刷新。2筒・2索は通常射影では縦横比が崩れやすいため、仮想牌面上でアスペクト比維持配置してから倒牌上面へ射影する。
   - 西・北・赤北の倒牌表面は見た目が大きくなりやすいため、tiny_b相当の縮小率を採用する。
 
-  【2026/06/19 萬子2〜8・白ポッチ追加】
-  - `hai_m_2.webp`〜`hai_m_8.webp` と `touhai_m_2_auto.webp`〜`touhai_m_8_auto.webp` を、既存と同じ白牌・`hai_hai3` 倒牌テンプレートから生成する。
+  【2026/06/19 白ポッチ刷新】
   - 白ポッチは `hai_ji_siropo.png` の実絵bboxを基準とし、通常の最大フィット寸法の約1/3（通常牌上で117×118px）へ縮小して中央配置する。
   - 白ポッチ倒牌 `touhai_ji_hakup_auto.webp` も同じ1/3縮小基準を仮想牌面中央へ配置してから倒牌上面へ射影する。
+  - 萬子2〜8の通常牌・倒牌は素材保管用として生成するが、本ゲームでは使用しないため `res://assets/tiles/` へ収録しない。
 
   res://assets/bg/
     papataitle.webp      タイトル背景（papataitle.pngをWebP化、元PNGは削除）
