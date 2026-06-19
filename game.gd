@@ -333,11 +333,14 @@ func _build_ui() -> void:
 	_wall_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	jouba_panel.add_child(_wall_label)
 	# 右家スコア（右家視点で手前）
-	_right_score_label = _make_label("", Vector2(170, 54), 17)
+	_right_score_label = _make_label("", Vector2.ZERO, 17)
 	_right_score_label.size = Vector2(160, 38)
 	_right_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_right_score_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_right_score_label.pivot_offset = Vector2(80, 19)
+	_right_score_label.pivot_offset = _right_score_label.size / 2.0
+	# 回転中心を中央パネル右辺の縦中央へ合わせる（右端から10px内側）。
+	var right_score_center := Vector2(jouba_panel.size.x - 10.0, jouba_panel.size.y / 2.0)
+	_right_score_label.position = right_score_center - _right_score_label.pivot_offset
 	_right_score_label.rotation_degrees = -90.0
 	_right_score_label.add_theme_color_override("font_color", Color(0.85, 0.85, 1.0))
 	jouba_panel.add_child(_right_score_label)
