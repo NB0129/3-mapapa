@@ -747,6 +747,10 @@ func _connect_signals() -> void:
 # ============================================================
 func _on_game_started() -> void:
 	_update_round_bgm()
+	# 鳴きOFFはその局だけ有効。次局はデフォルトのONへ戻す。
+	if not SaveData.naki_enabled:
+		SaveData.naki_enabled = true
+		SaveData.save_data()
 	_selected_idx = -1
 	_riichi_mode = false
 	_riichi_is_open = false
@@ -1457,7 +1461,8 @@ func _on_skip_pressed() -> void:
 	if GameState.phase == GameState.Phase.PLAYER_TURN:
 		var hand_ids: Array = MahjongLogic.get_ids(GameState.players[0].hand)
 		if MahjongLogic.is_complete_hand(hand_ids):
-			_show_player_hand_as_touhai = false
+			# オープン立直済みなら、ツモ和了を見送っても公開表示を維持する。
+			_show_player_hand_as_touhai = GameState.players[0].is_open_riichi
 			_set_action_buttons_state(false, false, false, false, false, false, false, false)
 			GameState.player_decline_tsumo()
 			return
