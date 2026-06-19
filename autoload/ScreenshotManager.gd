@@ -1,6 +1,6 @@
 extends Node
 
-const SCREENSHOT_FOLDER_NAME := "3人麻雀ぱぱ"
+const SCREENSHOT_DIR := "E:/FileHistory/狼天紅/3麻シミュレーション/スクリーンショット"
 const OUTPUT_SIZE := Vector2i(1920, 1080)
 
 var _capture_in_progress: bool = false
@@ -25,7 +25,7 @@ func capture_screenshot() -> void:
 	if image.get_size() != OUTPUT_SIZE:
 		image.resize(OUTPUT_SIZE.x, OUTPUT_SIZE.y, Image.INTERPOLATE_LANCZOS)
 
-	var directory_abs := _get_screenshot_directory()
+	var directory_abs := SCREENSHOT_DIR
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(directory_abs)
 	if mkdir_error != OK:
 		_capture_in_progress = false
@@ -50,13 +50,7 @@ func capture_screenshot() -> void:
 		_show_notice("スクリーンショットを保存できませんでした", true)
 		return
 	print("スクリーンショット保存: ", save_path)
-	_show_notice("ピクチャー / 3人麻雀ぱぱ に保存しました：" + filename)
-
-func _get_screenshot_directory() -> String:
-	var pictures_dir := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
-	if pictures_dir.is_empty():
-		pictures_dir = OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP)
-	return pictures_dir.path_join(SCREENSHOT_FOLDER_NAME)
+	_show_notice("3麻シミュレーション / スクリーンショット に保存しました：" + filename)
 
 func _crop_to_16_by_9(image: Image) -> Image:
 	var size := image.get_size()
