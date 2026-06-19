@@ -455,7 +455,7 @@ func _build_ui() -> void:
 	_refresh_naki_toggle_button()
 
 	# アシスト結果パネル（左キャラエリアに重ねる形で初期非表示）
-	_assist_panel = _make_panel(Color(0.03, 0.10, 0.05, 0.92), Rect2(10, 10, 460, 828))
+	_assist_panel = _make_panel(Color(0.03, 0.10, 0.05, 0.92), Rect2(10, 10, 460, 780))
 	_assist_panel.visible = false
 	_assist_panel.z_index = 20
 	add_child(_assist_panel)
@@ -4619,10 +4619,22 @@ func _show_assist(results: Array, hand: Array) -> void:
 	assist_title.add_theme_color_override("font_color", Color(0.7, 1.0, 0.7))
 	_assist_panel.add_child(assist_title)
 
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(4, 46)
+	scroll.size = Vector2(452, 724)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_assist_panel.add_child(scroll)
+	_enable_assist_drag_scroll(scroll)
+
+	var content := Control.new()
+	content.custom_minimum_size = Vector2(444, 1)
+	scroll.add_child(content)
+
 	var top3 := results.slice(0, mini(3, results.size()))
 	var best_tile_id: int = int(top3[0].get("tile_id", -1)) if top3.size() > 0 else -1
 
-	var py := 46.0
+	var py := 0.0
 	for i in range(top3.size()):
 		var r: Dictionary = top3[i]
 		var is_best: bool = (i == 0)
@@ -4649,7 +4661,7 @@ func _show_assist(results: Array, hand: Array) -> void:
 			rs.border_color = Color(0.4, 0.9, 0.4, 0.7)
 		rs.set_corner_radius_all(5)
 		row.add_theme_stylebox_override("panel", rs)
-		_assist_panel.add_child(row)
+		content.add_child(row)
 
 		var dummy := {"id": int(r.get("tile_id", -1)), "is_red": false, "is_gold": false, "is_haku_pochi": false}
 		var tex := _get_tile_texture(dummy)
@@ -4741,9 +4753,28 @@ func _show_assist(results: Array, hand: Array) -> void:
 			if ex > 390:
 				break
 		py += row_h + 8.0
+	content.custom_minimum_size = Vector2(444, py)
 
 	_place_assist_star(hand, best_tile_id)
 	_assist_panel.visible = true
+
+
+func _enable_assist_drag_scroll(scroll: ScrollContainer) -> void:
+	scroll.set_meta("touch_drag_active", false)
+	scroll.gui_input.connect(func(event: InputEvent) -> void:
+		var drag_y := 0.0
+		if event is InputEventScreenTouch:
+			scroll.set_meta("touch_drag_active", event.pressed)
+		elif event is InputEventScreenDrag:
+			scroll.set_meta("touch_drag_active", true)
+			drag_y = event.relative.y
+		elif event is InputEventMouseMotion:
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT and not scroll.get_meta("touch_drag_active", false):
+				drag_y = event.relative.y
+		if not is_zero_approx(drag_y):
+			scroll.scroll_vertical -= int(round(drag_y))
+			scroll.accept_event()
+	)
 
 
 func _hide_assist() -> void:
