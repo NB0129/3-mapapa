@@ -45,6 +45,7 @@ var _dead_info_vbox: VBoxContainer
 var _center_round_lbl: Label
 var _center_wall_lbl: Label
 var _center_turn_lbl: Label
+var _back_btn: Button
 
 
 func _ready() -> void:
@@ -85,6 +86,8 @@ func _build_ui() -> void:
 	_build_center_area()
 	_build_right_panel()
 	_build_bottom_area()
+	# 描画順だけでなく入力順も、後から追加された帯やパネルより前面にする。
+	move_child(_back_btn, get_child_count() - 1)
 
 
 func _build_header() -> void:
@@ -101,15 +104,15 @@ func _build_header() -> void:
 	title_lbl.add_theme_color_override("font_color", Color(0.90, 0.88, 0.70))
 	header.add_child(title_lbl)
 
-	var back_btn := _make_button("← 戻る", Color(0.15, 0.22, 0.15))
-	back_btn.position = Vector2(1535, 6)
-	back_btn.custom_minimum_size = Vector2(375, 120)
-	back_btn.size = back_btn.custom_minimum_size
-	back_btn.add_theme_font_size_override("font_size", 45)
-	back_btn.z_index = 20
-	back_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/gamelog/GameLogListScreen.tscn"))
+	_back_btn = _make_button("← 戻る", Color(0.15, 0.22, 0.15))
+	_back_btn.position = Vector2(1535, 6)
+	_back_btn.custom_minimum_size = Vector2(375, 120)
+	_back_btn.size = _back_btn.custom_minimum_size
+	_back_btn.add_theme_font_size_override("font_size", 45)
+	_back_btn.z_index = 20
+	_back_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/gamelog/GameLogListScreen.tscn"))
 	# 高さ60pxのヘッダー配下では、はみ出した下半分が入力判定外になるため画面直下へ置く。
-	add_child(back_btn)
+	add_child(_back_btn)
 
 
 func _build_tabs() -> void:
