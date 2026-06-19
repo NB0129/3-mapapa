@@ -1,8 +1,8 @@
 extends Control
 
 const SCREEN_SIZE := Vector2(1920, 1080)
-const ENTRY_H := 130.0
-const ENTRY_GAP := 8.0
+const ENTRY_H := 290.0
+const ENTRY_GAP := 12.0
 
 func _ready() -> void:
 	_build_ui()
@@ -17,9 +17,9 @@ func _build_ui() -> void:
 	add_child(bg)
 
 	# ヘッダー
-	var header := _make_panel(Color(0.08, 0.12, 0.20, 0.95), Rect2(0, 0, 1920, 72))
+	var header := _make_panel(Color(0.08, 0.12, 0.20, 0.95), Rect2(0, 0, 1920, 138))
 	add_child(header)
-	var title_lbl := _make_label("牌 譜", Vector2(40, 12), 36)
+	var title_lbl := _make_label("牌 譜", Vector2(40, 34), 52)
 	title_lbl.add_theme_color_override("font_color", Color(0.95, 0.88, 0.55))
 	header.add_child(title_lbl)
 	var back_btn := _make_button("← 戻る", Color(0.22, 0.22, 0.30))
@@ -32,8 +32,8 @@ func _build_ui() -> void:
 
 	# スクロールエリア
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(80, 90)
-	scroll.size = Vector2(1760, 980)
+	scroll.position = Vector2(80, 150)
+	scroll.size = Vector2(1760, 920)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 
@@ -41,6 +41,7 @@ func _build_ui() -> void:
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", int(ENTRY_GAP))
 	scroll.add_child(vbox)
+	_enable_drag_scroll(scroll)
 
 	var storage := GameLogStorage.new()
 	var logs: Array = storage.list_logs()
@@ -67,7 +68,7 @@ func _build_entry(summary: Dictionary) -> Panel:
 	# 日時
 	var raw_date: String = str(summary.get("date", ""))
 	var disp_date := _format_date(raw_date)
-	var date_lbl := _make_label(disp_date, Vector2(20, 12), 28)
+	var date_lbl := _make_label(disp_date, Vector2(28, 22), 42)
 	date_lbl.add_theme_color_override("font_color", Color(0.75, 0.85, 1.0))
 	entry.add_child(date_lbl)
 
@@ -77,7 +78,7 @@ func _build_entry(summary: Dictionary) -> Panel:
 	for p: Dictionary in players_arr:
 		names.append(str(p.get("name", "?")))
 	var name_str := " vs ".join(names)
-	var name_lbl := _make_label(name_str, Vector2(20, 50), 24)
+	var name_lbl := _make_label(name_str, Vector2(28, 88), 38)
 	name_lbl.add_theme_color_override("font_color", Color(0.9, 0.9, 0.85))
 	entry.add_child(name_lbl)
 
@@ -89,21 +90,50 @@ func _build_entry(summary: Dictionary) -> Panel:
 		var sc: int = int(final_scores[i]) if i < final_scores.size() else 0
 		var ch: int = int(final_chips[i]) if i < final_chips.size() else 0
 		score_parts.append("%s: %d点 / チップ%+d" % [names[i] if i < names.size() else "?", sc, ch])
-	var score_lbl := _make_label("  ".join(score_parts), Vector2(20, 90), 20)
+	var score_lbl := _make_label("  ".join(score_parts), Vector2(28, 158), 32)
 	score_lbl.add_theme_color_override("font_color", Color(0.65, 0.75, 0.65))
 	entry.add_child(score_lbl)
 
 	# 詳細ボタン
 	var path: String = str(summary.get("path", ""))
 	var detail_btn := _make_button("詳 細", Color(0.18, 0.32, 0.50))
-	detail_btn.position = Vector2(1600, 30)
-	detail_btn.custom_minimum_size = Vector2(140, 72)
-	detail_btn.add_theme_font_size_override("font_size", 26)
+	detail_btn.position = Vector2(1420, 75)
+	detail_btn.custom_minimum_size = Vector2(300, 140)
+	detail_btn.add_theme_font_size_override("font_size", 42)
 	detail_btn.disabled = (path == "")
 	detail_btn.pressed.connect(func(): _open_viewer(path))
 	entry.add_child(detail_btn)
 
 	return entry
+
+func _enable_drag_scroll(scroll: ScrollContainer) -> void:
+	# 右側の詳細ボタンとスクロールバーは直接操作できるよう、左側だけをドラッグ面にする。
+	var drag_surface := Control.new()
+	drag_surface.position = scroll.position
+	drag_surface.size = Vector2(scroll.size.x - 360.0, scroll.size.y - 32.0)
+	drag_surface.mouse_filter = Control.MOUSE_FILTER_STOP
+	drag_surface.z_index = 5
+	drag_surface.set_meta("touch_drag_active", false)
+	add_child(drag_surface)
+	drag_surface.gui_input.connect(func(event: InputEvent) -> void:
+		var drag_y := 0.0
+		if event is InputEventScreenTouch:
+			drag_surface.set_meta("touch_drag_active", event.pressed)
+		elif event is InputEventScreenDrag:
+			drag_surface.set_meta("touch_drag_active", true)
+			drag_y = event.relative.y
+		elif event is InputEventMouseMotion:
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT and not drag_surface.get_meta("touch_drag_active", false):
+				drag_y = event.relative.y
+		elif event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				drag_y = 72.0 * event.factor
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				drag_y = -72.0 * event.factor
+		if not is_zero_approx(drag_y):
+			scroll.scroll_vertical -= int(round(drag_y))
+			drag_surface.accept_event()
+	)
 
 func _open_viewer(path: String) -> void:
 	GameLogViewerScreen.log_path = path
