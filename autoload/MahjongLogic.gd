@@ -925,7 +925,14 @@ func _check_suuankou(hand_ids: Array, context: Dictionary) -> bool:
 		var all_trip: bool = true
 		for meld: Array in decomp.melds:
 			if not is_meld_triplet(meld): all_trip = false; break
-		if all_trip: return true
+		if not all_trip:
+			continue
+		# ツモなら4刻子すべて暗刻。ロンは雀頭を完成させる単騎待ちだけ四暗刻になる。
+		if context.get("is_tsumo", false):
+			return true
+		var winning_id: int = int(context.get("winning_tile_id", -1))
+		if winning_id >= 0 and int(decomp.jantai) == winning_id:
+			return true
 	return false
 
 func _count_kantsu(open_melds: Array) -> int:
