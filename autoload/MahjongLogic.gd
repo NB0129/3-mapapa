@@ -1023,7 +1023,13 @@ func _check_sanankou(melds: Array, open_melds: Array, context: Dictionary) -> bo
 		if is_meld_triplet(meld): n += 1
 	for m: Dictionary in open_melds:
 		if m.get("type", "") == "ankan": n += 1
-	if not context.get("is_tsumo", false): n = max(0, n - 1)
+	# ロン牌で完成した刻子だけは明刻扱い。順子・雀頭でのロンなら既存暗刻は減らさない。
+	if not context.get("is_tsumo", false):
+		var winning_id: int = int(context.get("winning_tile_id", -1))
+		for meld: Array in melds:
+			if is_meld_triplet(meld) and int(meld[0]) == winning_id:
+				n = max(0, n - 1)
+				break
 	return n >= 3
 
 func _check_ittsu(melds: Array, open_melds: Array, is_open: bool) -> int:

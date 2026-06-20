@@ -323,8 +323,7 @@ func _start_turn(player_idx: int) -> void:
 	emit_signal("wall_count_changed", wall.size())
 
 	# 白ポッチ強制和了（リーチ中のプレイヤーがツモった時のみ発動）
-	if drawn.get("is_haku_pochi", false) and players[player_idx].is_riichi:
-		_process_haku_pochi_tsumo(player_idx)
+	if _try_haku_pochi_tsumo(player_idx, drawn):
 		return
 
 	if players[player_idx].is_npc:
@@ -1219,8 +1218,9 @@ func _do_kita(player_idx: int) -> void:
 
 func _finish_kita(player_idx: int, resume_npc: bool = false) -> void:
 	var p: Dictionary = players[player_idx]
+	var new_tile: Dictionary = {}
 	if not rinshan.is_empty():
-		var new_tile: Dictionary = rinshan.pop_back()
+		new_tile = rinshan.pop_back()
 		p.hand.append(new_tile)
 	_drew_from_rinshan = true
 	if _recorder:
@@ -1231,7 +1231,9 @@ func _finish_kita(player_idx: int, resume_npc: bool = false) -> void:
 	else:
 		current_player = player_idx
 		phase = Phase.NPC_TURN
-	emit_signal("tile_drawn", player_idx)
+		emit_signal("tile_drawn", player_idx)
+	if _try_haku_pochi_tsumo(player_idx, new_tile):
+		return
 	if resume_npc and players[player_idx].is_npc:
 		get_tree().create_timer(NPC_THINK_SEC).timeout.connect(
 			func(): _npc_turn(player_idx), CONNECT_ONE_SHOT)
@@ -1275,8 +1277,10 @@ func _do_ankan(player_idx: int, kan_id_override: int = -1) -> void:
 		dora_indicators.append(wall.pop_front())
 		ura_dora_indicators.append(wall.pop_front())
 		emit_signal("wall_count_changed", wall.size())
+	var rinshan_tile: Dictionary = {}
 	if not rinshan.is_empty():
-		p.hand.append(rinshan.pop_back())
+		rinshan_tile = rinshan.pop_back()
+		p.hand.append(rinshan_tile)
 	_drew_from_rinshan = true  # 嶺上ツモフラグ
 	if MahjongLogic._count_kantsu(p.naki) >= 4:
 		_suukantsu_pending = player_idx
@@ -1292,6 +1296,8 @@ func _do_ankan(player_idx: int, kan_id_override: int = -1) -> void:
 		phase = Phase.NPC_TURN
 	emit_signal("ankan_done", player_idx)
 	emit_signal("tile_drawn", player_idx)
+	if _try_haku_pochi_tsumo(player_idx, rinshan_tile):
+		return
 	# NPCは嶺上ツモ後に自動でターンを継続する
 	if players[player_idx].is_npc:
 		get_tree().create_timer(NPC_THINK_SEC).timeout.connect(
@@ -1303,8 +1309,10 @@ func _finish_ankan(player_idx: int) -> void:
 		dora_indicators.append(wall.pop_front())
 		ura_dora_indicators.append(wall.pop_front())
 		emit_signal("wall_count_changed", wall.size())
+	var rinshan_tile: Dictionary = {}
 	if not rinshan.is_empty():
-		p.hand.append(rinshan.pop_back())
+		rinshan_tile = rinshan.pop_back()
+		p.hand.append(rinshan_tile)
 	_drew_from_rinshan = true
 	if MahjongLogic._count_kantsu(p.naki) >= 4:
 		_suukantsu_pending = player_idx
@@ -1315,6 +1323,8 @@ func _finish_ankan(player_idx: int) -> void:
 		phase = Phase.NPC_TURN
 	emit_signal("ankan_done", player_idx)
 	emit_signal("tile_drawn", player_idx)
+	if _try_haku_pochi_tsumo(player_idx, rinshan_tile):
+		return
 	if players[player_idx].is_npc:
 		get_tree().create_timer(NPC_THINK_SEC).timeout.connect(
 			func(): _npc_turn(player_idx), CONNECT_ONE_SHOT)
@@ -1709,14 +1719,21 @@ func _all_discardable_tiles_are_open_riichi_waits(discarder_idx: int, open_riich
 # ============================================================
 # 白ポッチ強制和了処理
 # ============================================================
-func _process_haku_pochi_tsumo(player_idx: int) -> void:
+func _try_haku_pochi_tsumo(player_idx: int, drawn: Dictionary) -> bool:
+	if drawn.is_empty():
+		return false
+	if not drawn.get("is_haku_pochi", false) or not players[player_idx].get("is_riichi", false):
+		return false
+	return _process_haku_pochi_tsumo(player_idx)
+
+func _process_haku_pochi_tsumo(player_idx: int) -> bool:
 	var p: Dictionary = players[player_idx]
 	# 末尾の白ポッチを除いた13枚の待ち牌を列挙
 	var pochi_idx: int = p.hand.size() - 1
 	var hand_ids_13: Array = MahjongLogic.get_ids(p.hand.slice(0, pochi_idx))
 	var waiting: Array = MahjongLogic.find_waiting_tiles(hand_ids_13)
 	if waiting.is_empty():
-		return  # テンパイでない（リーチ後なので通常ありえない）
+		return false  # テンパイでない場合は通常のツモ処理へ戻す
 	# 高目どりで最良の待ち牌を選択
 	var best_id: int = _find_best_waiting_tile(player_idx, hand_ids_13, waiting)
 	# 白ポッチを best_id の牌に差し替えて役・点数計算
@@ -1734,6 +1751,7 @@ func _process_haku_pochi_tsumo(player_idx: int) -> void:
 	_apply_score(result)
 	emit_signal("tsumo_declared", player_idx, result)
 	_process_kyoku_end(result)
+	return true
 
 func _find_best_waiting_tile(player_idx: int, hand_ids_13: Array, waiting_ids: Array) -> int:
 	var best_id: int = waiting_ids[0]
@@ -2669,8 +2687,10 @@ func _do_minkan(player_idx: int, from_idx: int, tile: Dictionary, selected_hand_
 		ura_dora_indicators.append(wall.pop_front())
 		emit_signal("wall_count_changed", wall.size())
 	# 嶺上ツモ
+	var rinshan_tile: Dictionary = {}
 	if not rinshan.is_empty():
-		p.hand.append(rinshan.pop_back())
+		rinshan_tile = rinshan.pop_back()
+		p.hand.append(rinshan_tile)
 	_drew_from_rinshan = true
 	if MahjongLogic._count_kantsu(p.naki) >= 4:
 		_suukantsu_pending = player_idx
@@ -2682,6 +2702,8 @@ func _do_minkan(player_idx: int, from_idx: int, tile: Dictionary, selected_hand_
 	_assert_kyoku_invariants("after_minkan")
 	emit_signal("naki_done", player_idx)
 	emit_signal("tile_drawn", player_idx)
+	if _try_haku_pochi_tsumo(player_idx, rinshan_tile):
+		return
 	if player_idx == 0:
 		emit_signal("minkan_done", player_idx)
 	else:
@@ -2799,8 +2821,10 @@ func _finish_kakan(player_idx: int) -> void:
 		dora_indicators.append(wall.pop_front())
 		ura_dora_indicators.append(wall.pop_front())
 		emit_signal("wall_count_changed", wall.size())
+	var rinshan_tile: Dictionary = {}
 	if not rinshan.is_empty():
-		p.hand.append(rinshan.pop_back())
+		rinshan_tile = rinshan.pop_back()
+		p.hand.append(rinshan_tile)
 	_drew_from_rinshan = true
 	if MahjongLogic._count_kantsu(p.naki) >= 4:
 		_suukantsu_pending = player_idx
@@ -2811,6 +2835,8 @@ func _finish_kakan(player_idx: int) -> void:
 		phase = Phase.NPC_TURN
 	emit_signal("kakan_done", player_idx)
 	emit_signal("tile_drawn", player_idx)
+	if _try_haku_pochi_tsumo(player_idx, rinshan_tile):
+		return
 	if player_idx != 0:
 		get_tree().create_timer(NPC_THINK_SEC).timeout.connect(
 			func(): _npc_turn(player_idx), CONNECT_ONE_SHOT)
