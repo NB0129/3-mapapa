@@ -966,7 +966,7 @@ func _best_decomp_yaku(decomps: Array, open_melds: Array, context: Dictionary, i
 			extra.append({"name": "対々和", "han": 2}); extra_han += 2
 
 		# 三暗刻
-		if _check_sanankou(melds, open_melds, context):
+		if _check_sanankou(decomp, open_melds, context):
 			extra.append({"name": "三暗刻", "han": 2}); extra_han += 2
 
 		# 三槓子
@@ -1024,7 +1024,8 @@ func _check_toitoi(melds: Array, open_melds: Array) -> bool:
 		if m.get("type", "") not in ["pon", "minkan", "kakan", "ankan"]: return false
 	return true
 
-func _check_sanankou(melds: Array, open_melds: Array, context: Dictionary) -> bool:
+func _check_sanankou(decomp: Dictionary, open_melds: Array, context: Dictionary) -> bool:
+	var melds: Array = decomp.melds
 	var n: int = 0
 	for meld: Array in melds:
 		if is_meld_triplet(meld): n += 1
@@ -1033,10 +1034,16 @@ func _check_sanankou(melds: Array, open_melds: Array, context: Dictionary) -> bo
 	# ロン牌で完成した刻子だけは明刻扱い。順子・雀頭でのロンなら既存暗刻は減らさない。
 	if not context.get("is_tsumo", false):
 		var winning_id: int = int(context.get("winning_tile_id", -1))
+		var has_winning_triplet := false
+		var winning_tile_used_outside_triplet := int(decomp.jantai) == winning_id
 		for meld: Array in melds:
 			if is_meld_triplet(meld) and int(meld[0]) == winning_id:
+				has_winning_triplet = true
+			elif winning_id in meld:
+				winning_tile_used_outside_triplet = true
+		# 同牌が4枚あり、完成済み暗刻とは別の順子へロン牌を使える場合は暗刻を維持する。
+		if has_winning_triplet and not winning_tile_used_outside_triplet:
 				n = max(0, n - 1)
-				break
 	return n >= 3
 
 func _check_ittsu(melds: Array, open_melds: Array, is_open: bool) -> int:
