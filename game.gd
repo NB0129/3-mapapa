@@ -135,7 +135,7 @@ const RIGHT_IDX := 1
 const LEFT_IDX  := -1
 const CUTIN_REACH_SCENE := preload("res://CutinReach.tscn")
 const RULE_BOOK := preload("res://rule_book_data.gd")
-const ACTION_IMAGE_BUTTON_SIZE := Vector2(480, 200)
+const ACTION_IMAGE_BUTTON_SIZE := Vector2(390, 200)
 const SCREEN_SIZE := Vector2(1920, 1080)
 const DRAW_RESULT_PANEL_RECT := Rect2(530, 280, 860, 520)
 const RESULT_PANEL_RECT := Rect2(530, 20, 1370, 1040)
@@ -484,56 +484,56 @@ func _build_ui() -> void:
 	_action_box.add_child(_btn_discard)
 
 	_btn_tsumo = _make_button("ツモ", Color(0.2, 0.6, 0.2))
-	_apply_button_image(_btn_tsumo, "res://ui/btn_tumo2.webp", "ツモ")
+	_apply_button_image(_btn_tsumo, "res://assets/ui/unified_buttons/action_btn_tsumo_unified.webp", "ツモ")
 	_btn_tsumo.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
 	_btn_tsumo.pressed.connect(_on_tsumo_pressed)
 	_action_box.add_child(_btn_tsumo)
 
 	_btn_ron = _make_button("ロン", Color(0.7, 0.5, 0.1))
-	_apply_button_image(_btn_ron, "res://ui/btn_ron2.webp", "ロン")
+	_apply_button_image(_btn_ron, "res://assets/ui/unified_buttons/action_btn_ron_unified.webp", "ロン")
 	_btn_ron.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
 	_btn_ron.pressed.connect(_on_ron_pressed)
 	_action_box.add_child(_btn_ron)
 
 	_btn_open_riichi = _make_button("", Color(0.5, 0.1, 0.7))
-	_apply_button_image(_btn_open_riichi, "res://ui/btn_ritiop2.webp", "オープン立直")
+	_apply_button_image(_btn_open_riichi, "res://assets/ui/unified_buttons/action_btn_open_riichi_unified.webp", "オープン立直")
 	_btn_open_riichi.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
 	_btn_open_riichi.pressed.connect(_on_open_riichi_pressed)
 	_action_box.add_child(_btn_open_riichi)
 
 	_btn_riichi = _make_button("リーチ", Color(0.5, 0.1, 0.7))
-	_apply_button_image(_btn_riichi, "res://ui/btn_riti2.webp", "リーチ")
+	_apply_button_image(_btn_riichi, "res://assets/ui/unified_buttons/action_btn_riichi_unified.webp", "リーチ")
 	_btn_riichi.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
 	_btn_riichi.pressed.connect(_on_riichi_pressed)
 	_action_box.add_child(_btn_riichi)
 
 	_btn_pon = _make_button("ポン", Color(0.2, 0.4, 0.7))
-	_apply_button_image(_btn_pon, "res://assets/ui/btn_pon.webp", "ポン")
+	_apply_button_image(_btn_pon, "res://assets/ui/unified_buttons/action_btn_pon_unified.webp", "ポン")
 	_btn_pon.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
 	_btn_pon.pressed.connect(_on_pon_pressed)
 	_action_box.add_child(_btn_pon)
 
 	_btn_kita = _make_button("北抜き", Color(0.1, 0.5, 0.5))
-	_apply_button_image(_btn_kita, "res://assets/ui/btn_kita.webp", "北抜き")
+	_apply_button_image(_btn_kita, "res://assets/ui/unified_buttons/action_btn_kita_unified.webp", "北抜き")
 	_btn_kita.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
 	_btn_kita.pressed.connect(_on_kita_pressed)
 	_action_box.add_child(_btn_kita)
 
 	_btn_kan = _make_button("カン", Color(0.5, 0.2, 0.6))
-	_apply_button_image(_btn_kan, "res://assets/ui/btn_kan.webp", "カン")
+	_apply_button_image(_btn_kan, "res://assets/ui/unified_buttons/action_btn_kan_unified.webp", "カン")
 	_btn_kan.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
 	_btn_kan.pressed.connect(_on_kan_pressed)
 	_action_box.add_child(_btn_kan)
 
 	_btn_skip = _make_button("スキップ", Color(0.4, 0.4, 0.4))
-	_apply_button_image(_btn_skip, "res://assets/ui/btn_kyan.webp", "キャンセル")
+	_apply_button_image(_btn_skip, "res://assets/ui/unified_buttons/action_btn_cancel_unified.webp", "キャンセル")
 	_btn_skip.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
 	_btn_skip.pressed.connect(_on_skip_pressed)
 	_action_box.add_child(_btn_skip)
 
 	# リーチモード中のみ表示されるキャンセルボタン
 	_btn_riichi_cancel = _make_button("リーチキャンセル", Color(0.4, 0.1, 0.5))
-	_apply_button_image(_btn_riichi_cancel, "res://assets/ui/btn_kyan.webp", "キャンセル")
+	_apply_button_image(_btn_riichi_cancel, "res://assets/ui/unified_buttons/action_btn_cancel_unified.webp", "キャンセル")
 	_btn_riichi_cancel.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
 	_btn_riichi_cancel.pressed.connect(_on_riichi_cancel_pressed)
 	_btn_riichi_cancel.visible = false
