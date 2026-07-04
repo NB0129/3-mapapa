@@ -136,6 +136,7 @@ const LEFT_IDX  := -1
 const CUTIN_REACH_SCENE := preload("res://CutinReach.tscn")
 const RULE_BOOK := preload("res://rule_book_data.gd")
 const ACTION_IMAGE_BUTTON_SIZE := Vector2(390, 200)
+const WIN_ACTION_IMAGE_BUTTON_SIZE := Vector2(200, 200)
 const SCREEN_SIZE := Vector2(1920, 1080)
 const DRAW_RESULT_PANEL_RECT := Rect2(530, 280, 860, 520)
 const RESULT_PANEL_RECT := Rect2(530, 20, 1370, 1040)
@@ -484,14 +485,14 @@ func _build_ui() -> void:
 	_action_box.add_child(_btn_discard)
 
 	_btn_tsumo = _make_button("ツモ", Color(0.2, 0.6, 0.2))
-	_apply_button_image(_btn_tsumo, "res://assets/ui/unified_buttons/action_btn_tsumo_unified.webp", "ツモ")
-	_btn_tsumo.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
+	_apply_button_image(_btn_tsumo, "res://assets/ui/unified_buttons/action_btn_tsumo_round.webp", "ツモ")
+	_btn_tsumo.custom_minimum_size = WIN_ACTION_IMAGE_BUTTON_SIZE
 	_btn_tsumo.pressed.connect(_on_tsumo_pressed)
 	_action_box.add_child(_btn_tsumo)
 
 	_btn_ron = _make_button("ロン", Color(0.7, 0.5, 0.1))
-	_apply_button_image(_btn_ron, "res://assets/ui/unified_buttons/action_btn_ron_unified.webp", "ロン")
-	_btn_ron.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
+	_apply_button_image(_btn_ron, "res://assets/ui/unified_buttons/action_btn_ron_round.webp", "ロン")
+	_btn_ron.custom_minimum_size = WIN_ACTION_IMAGE_BUTTON_SIZE
 	_btn_ron.pressed.connect(_on_ron_pressed)
 	_action_box.add_child(_btn_ron)
 
