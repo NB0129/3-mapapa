@@ -137,6 +137,7 @@ const CUTIN_REACH_SCENE := preload("res://CutinReach.tscn")
 const RULE_BOOK := preload("res://rule_book_data.gd")
 const ACTION_IMAGE_BUTTON_SIZE := Vector2(390, 200)
 const WIN_ACTION_IMAGE_BUTTON_SIZE := Vector2(200, 200)
+const RIICHI_ACTION_IMAGE_BUTTON_SIZE := Vector2(390, 200)
 const SCREEN_SIZE := Vector2(1920, 1080)
 const DRAW_RESULT_PANEL_RECT := Rect2(530, 280, 860, 520)
 const RESULT_PANEL_RECT := Rect2(530, 20, 1370, 1040)
@@ -497,14 +498,14 @@ func _build_ui() -> void:
 	_action_box.add_child(_btn_ron)
 
 	_btn_open_riichi = _make_button("", Color(0.5, 0.1, 0.7))
-	_apply_button_image(_btn_open_riichi, "res://assets/ui/unified_buttons/action_btn_open_riichi_unified.webp", "オープン立直")
-	_btn_open_riichi.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
+	_apply_button_image(_btn_open_riichi, "res://assets/ui/unified_buttons/action_btn_open_riichi_special.webp", "オープン立直")
+	_btn_open_riichi.custom_minimum_size = RIICHI_ACTION_IMAGE_BUTTON_SIZE
 	_btn_open_riichi.pressed.connect(_on_open_riichi_pressed)
 	_action_box.add_child(_btn_open_riichi)
 
 	_btn_riichi = _make_button("リーチ", Color(0.5, 0.1, 0.7))
-	_apply_button_image(_btn_riichi, "res://assets/ui/unified_buttons/action_btn_riichi_unified.webp", "リーチ")
-	_btn_riichi.custom_minimum_size = ACTION_IMAGE_BUTTON_SIZE
+	_apply_button_image(_btn_riichi, "res://assets/ui/unified_buttons/action_btn_riichi_special.webp", "リーチ")
+	_btn_riichi.custom_minimum_size = RIICHI_ACTION_IMAGE_BUTTON_SIZE
 	_btn_riichi.pressed.connect(_on_riichi_pressed)
 	_action_box.add_child(_btn_riichi)
 

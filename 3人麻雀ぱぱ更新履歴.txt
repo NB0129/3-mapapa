@@ -7,6 +7,7 @@
   - 対局中のアクションボタン参照を `assets/ui/unified_buttons/action_btn_*_unified.webp` へ変更。
   - 生成素材の可視比率に合わせ、アクション画像ボタン表示サイズを `480×200` から `390×200` へ変更。
   - ツモ・ロンだけは勝利アクションとして目立つよう、赤金の丸型メダルボタン `action_btn_tsumo_round.webp` / `action_btn_ron_round.webp` へ差し替え、表示サイズを `200×200` に分離。
+  - 立直・オープン立直を、通常アクションより目立ち、ツモ/ロンより控えめな紫/藍系の宣言用特別ボタン `action_btn_riichi_special.webp` / `action_btn_open_riichi_special.webp` へ差し替え。
   - 既存ボタン画像は削除せず保持し、実装参照だけ新素材へ切り替え。
   - 共通の画像生成運用ルールを `C:\Users\hskst\work\IMAGE_GENERATION_RULES.md` として新規作成。
 
