@@ -141,23 +141,23 @@ func _build_stats_panel() -> Panel:
 func _build_start_panel() -> Panel:
 	var panel := _make_panel(Color(0.08, 0.06, 0.06, 0.30), Rect2(LEFT_W + MID_W, 0, RIGHT_W, 1080))
 
-	var btn_taikyoku := _make_image_button("res://assets/ui/menu_buttons/menu_btn_taikyoku.webp", Vector2(640, 260))
-	btn_taikyoku.position = Vector2(60, 46)
+	var btn_taikyoku := _make_image_button("res://assets/ui/menu_buttons/menu_btn_taikyoku.webp", Vector2(360, 360))
+	btn_taikyoku.position = Vector2((RIGHT_W - btn_taikyoku.size.x) * 0.5, 24)
 	btn_taikyoku.pressed.connect(_show_member_select)
 	panel.add_child(btn_taikyoku)
 
 	var btn_ruuruhyou := _make_image_button("res://assets/ui/menu_buttons/menu_btn_rules.webp", Vector2(520, 150))
-	btn_ruuruhyou.position = _right_panel_center_pos(btn_ruuruhyou.size, 388)
+	btn_ruuruhyou.position = _right_panel_center_pos(btn_ruuruhyou.size, 402)
 	btn_ruuruhyou.pressed.connect(_on_rules_pressed)
 	panel.add_child(btn_ruuruhyou)
 
 	var btn_haihu := _make_image_button("res://assets/ui/menu_buttons/menu_btn_haihu.webp", Vector2(520, 150))
-	btn_haihu.position = _right_panel_center_pos(btn_haihu.size, 534)
+	btn_haihu.position = _right_panel_center_pos(btn_haihu.size, 548)
 	btn_haihu.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/gamelog/GameLogListScreen.tscn"))
 	panel.add_child(btn_haihu)
 
 	var btn_simyu := _make_image_button("res://assets/ui/menu_buttons/menu_btn_simulator.webp", Vector2(520, 150))
-	btn_simyu.position = _right_panel_center_pos(btn_simyu.size, 680)
+	btn_simyu.position = _right_panel_center_pos(btn_simyu.size, 694)
 	btn_simyu.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/simulator/SimulatorScreen.tscn"))
 	panel.add_child(btn_simyu)
 
@@ -603,37 +603,48 @@ func _enable_drag_scroll(scroll: ScrollContainer, surface_parent: Control) -> vo
 	)
 
 func _build_settings_popup() -> Panel:
-	var panel := _make_panel(Color(0.06, 0.07, 0.12, 0.96), Rect2(570, 210, 780, 560))
-	var title := _make_label("設定", Vector2(330, 34), 46, Color(1.0, 0.92, 0.45))
-	panel.add_child(title)
+	var panel := Panel.new()
+	panel.position = Vector2(530, 210)
+	panel.size = Vector2(860, 560)
+	var empty_style := StyleBoxEmpty.new()
+	panel.add_theme_stylebox_override("panel", empty_style)
 
-	panel.add_child(_make_label("BGM音量", Vector2(70, 130), 34))
+	var panel_bg := TextureRect.new()
+	panel_bg.texture = _make_used_rect_texture("res://assets/ui/menu_buttons/menu_settings_panel.webp")
+	panel_bg.position = Vector2.ZERO
+	panel_bg.size = panel.size
+	panel_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	panel_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	panel_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(panel_bg)
+
+	panel.add_child(_make_label("BGM音量", Vector2(86, 150), 34))
 	_bgm_slider = HSlider.new()
 	_bgm_slider.min_value = 0.0
 	_bgm_slider.max_value = 1.0
 	_bgm_slider.step = 0.05
-	_bgm_slider.position = Vector2(280, 138)
-	_bgm_slider.size = Vector2(420, 48)
+	_bgm_slider.position = Vector2(310, 158)
+	_bgm_slider.size = Vector2(450, 48)
 	_bgm_slider.value_changed.connect(_on_bgm_slider_changed)
 	panel.add_child(_bgm_slider)
 
-	panel.add_child(_make_label("SE音量", Vector2(70, 220), 34))
+	panel.add_child(_make_label("SE音量", Vector2(86, 244), 34))
 	_se_slider = HSlider.new()
 	_se_slider.min_value = 0.0
 	_se_slider.max_value = 1.0
 	_se_slider.step = 0.05
-	_se_slider.position = Vector2(280, 228)
-	_se_slider.size = Vector2(420, 48)
+	_se_slider.position = Vector2(310, 252)
+	_se_slider.size = Vector2(450, 48)
 	_se_slider.value_changed.connect(_on_se_slider_changed)
 	panel.add_child(_se_slider)
 
-	var exit_btn := _make_button("ゲーム終了", Color(0.55, 0.12, 0.14), Vector2(300, 72), 30)
-	exit_btn.position = Vector2(240, 334)
+	var exit_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_exit.webp", Vector2(320, 138))
+	exit_btn.position = Vector2(270, 332)
 	exit_btn.pressed.connect(_on_exit_game_pressed)
 	panel.add_child(exit_btn)
 
-	var close_btn := _make_button("閉じる", Color(0.24, 0.30, 0.40), Vector2(220, 64), 28)
-	close_btn.position = Vector2(290, 456)
+	var close_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_close.webp", Vector2(250, 124))
+	close_btn.position = Vector2(305, 430)
 	close_btn.pressed.connect(func(): panel.visible = false)
 	panel.add_child(close_btn)
 	return panel
