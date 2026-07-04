@@ -141,32 +141,32 @@ func _build_stats_panel() -> Panel:
 func _build_start_panel() -> Panel:
 	var panel := _make_panel(Color(0.08, 0.06, 0.06, 0.30), Rect2(LEFT_W + MID_W, 0, RIGHT_W, 1080))
 
-	var btn_taikyoku := _make_image_button("res://ui/btn_taikyoku.webp", Vector2(640, 300))
+	var btn_taikyoku := _make_image_button("res://assets/ui/menu_buttons/menu_btn_taikyoku.webp", Vector2(640, 260))
 	btn_taikyoku.position = Vector2(60, 46)
 	btn_taikyoku.pressed.connect(_show_member_select)
 	panel.add_child(btn_taikyoku)
 
-	var btn_ruuruhyou := _make_image_button("res://ui/btn_ru-ruhyou.webp", Vector2(520, 110))
+	var btn_ruuruhyou := _make_image_button("res://assets/ui/menu_buttons/menu_btn_rules.webp", Vector2(520, 150))
 	btn_ruuruhyou.position = _right_panel_center_pos(btn_ruuruhyou.size, 388)
 	btn_ruuruhyou.pressed.connect(_on_rules_pressed)
 	panel.add_child(btn_ruuruhyou)
 
-	var btn_haihu := _make_image_button("res://ui/btn_haihu.webp", Vector2(520, 110))
+	var btn_haihu := _make_image_button("res://assets/ui/menu_buttons/menu_btn_haihu.webp", Vector2(520, 150))
 	btn_haihu.position = _right_panel_center_pos(btn_haihu.size, 534)
 	btn_haihu.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/gamelog/GameLogListScreen.tscn"))
 	panel.add_child(btn_haihu)
 
-	var btn_simyu := _make_image_button("res://ui/btn_simyu.webp", Vector2(520, 110))
+	var btn_simyu := _make_image_button("res://assets/ui/menu_buttons/menu_btn_simulator.webp", Vector2(520, 150))
 	btn_simyu.position = _right_panel_center_pos(btn_simyu.size, 680)
 	btn_simyu.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/simulator/SimulatorScreen.tscn"))
 	panel.add_child(btn_simyu)
 
-	var icon_modoru := _make_image_button("res://ui/icon_modoru.webp", Vector2(300, 128))
+	var icon_modoru := _make_image_button("res://assets/ui/menu_buttons/menu_btn_back.webp", Vector2(300, 128))
 	icon_modoru.position = Vector2(RIGHT_W - icon_modoru.size.x - 40, 910)
 	icon_modoru.pressed.connect(func(): get_tree().change_scene_to_file("res://Title.tscn"))
 	panel.add_child(icon_modoru)
 
-	var icon_settings := _make_image_button("res://assets/bg/icon_settei.webp", Vector2(112, 112))
+	var icon_settings := _make_image_button("res://assets/ui/menu_buttons/menu_icon_settings.webp", Vector2(112, 112))
 	icon_settings.position = Vector2(icon_modoru.position.x - icon_settings.size.x - 24, 924)
 	icon_settings.pressed.connect(_on_settings_pressed)
 	panel.add_child(icon_settings)
@@ -253,12 +253,12 @@ func _build_member_select_panel() -> Control:
 	_intro_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_intro_panel)
 
-	var btn_start := _make_image_button("res://ui/btn_gamestart.webp", Vector2(540, 180))
+	var btn_start := _make_image_button("res://assets/ui/menu_buttons/menu_btn_game_start.webp", Vector2(540, 176))
 	btn_start.position = Vector2(1430, 850)
 	btn_start.pressed.connect(_on_match_start_pressed)
 	root.add_child(btn_start)
 
-	var btn_back := _make_image_button("res://ui/icon_modoru.webp", Vector2(220, 94))
+	var btn_back := _make_image_button("res://assets/ui/menu_buttons/menu_btn_back.webp", Vector2(220, 100))
 	btn_back.position = Vector2(LEFT_W + 28, 940)
 	btn_back.pressed.connect(_show_main_menu)
 	root.add_child(btn_back)
@@ -785,12 +785,29 @@ func _make_button(text: String, bg_color: Color, min_size: Vector2 = Vector2(180
 	btn.custom_minimum_size = min_size
 	btn.size = min_size
 	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.76))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.86))
+	btn.add_theme_color_override("font_pressed_color", Color(0.94, 0.84, 0.60))
+	btn.add_theme_color_override("font_outline_color", Color(0.16, 0.08, 0.04))
+	btn.add_theme_constant_override("outline_size", 4)
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg_color
-	style.set_corner_radius_all(8)
+	style.border_color = Color(0.86, 0.62, 0.22)
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(10)
+	style.shadow_color = Color(0, 0, 0, 0.35)
+	style.shadow_size = 7
+	style.shadow_offset = Vector2(0, 3)
+	var hover := style.duplicate()
+	hover.bg_color = bg_color.lightened(0.08)
+	hover.border_color = Color(1.0, 0.78, 0.32)
+	var pressed := style.duplicate()
+	pressed.bg_color = bg_color.darkened(0.12)
+	pressed.shadow_size = 2
+	pressed.shadow_offset = Vector2(0, 1)
 	btn.add_theme_stylebox_override("normal", style)
-	btn.add_theme_stylebox_override("hover", style)
-	btn.add_theme_stylebox_override("pressed", style)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
 	return btn
 
 func _is_primary_press(ev: InputEvent) -> bool:

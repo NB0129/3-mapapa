@@ -35,19 +35,19 @@ func _build_ui() -> void:
 	add_child(bg)
 
 	var start_button := _make_image_button(
-		"res://ui/title_game_start.webp", Rect2(610, 760, 700, 265)
+		"res://assets/ui/menu_buttons/menu_title_game_start.webp", Rect2(610, 760, 700, 265)
 	)
 	start_button.pressed.connect(func(): get_tree().change_scene_to_file("res://Menu.tscn"))
 	add_child(start_button)
 
 	var store_button := _make_image_button(
-		"res://ui/title_store_info.webp", Rect2(70, 840, 500, 190)
+		"res://assets/ui/menu_buttons/menu_title_store_info.webp", Rect2(70, 840, 500, 190)
 	)
 	store_button.pressed.connect(_show_store_popup)
 	add_child(store_button)
 
 	var credits_button := _make_image_button(
-		"res://ui/title_credits.webp", Rect2(1350, 840, 500, 190)
+		"res://assets/ui/menu_buttons/menu_title_credits.webp", Rect2(1350, 840, 500, 190)
 	)
 	credits_button.pressed.connect(_show_credits_popup)
 	add_child(credits_button)
@@ -289,17 +289,20 @@ func _make_text_button(text_value: String, rect: Rect2, color: Color, font_size:
 
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = color
-	normal.border_color = Color("3e2d2a")
-	normal.set_border_width_all(4)
-	normal.set_corner_radius_all(22)
-	normal.shadow_color = Color(0, 0, 0, 0.22)
-	normal.shadow_size = 7
+	normal.border_color = Color(0.86, 0.62, 0.22)
+	normal.set_border_width_all(5)
+	normal.set_corner_radius_all(18)
+	normal.shadow_color = Color(0, 0, 0, 0.30)
+	normal.shadow_size = 9
+	normal.shadow_offset = Vector2(0, 3)
 
 	var hover := normal.duplicate()
 	hover.bg_color = color.lightened(0.10)
+	hover.border_color = Color(1.0, 0.78, 0.32)
 	var pressed := normal.duplicate()
 	pressed.bg_color = color.darkened(0.12)
 	pressed.shadow_size = 2
+	pressed.shadow_offset = Vector2(0, 1)
 
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
