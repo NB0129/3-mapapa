@@ -121,7 +121,7 @@ func _build_store_popup() -> Control:
 	panel.add_child(x_link)
 
 	var notice := _make_label(
-		"本アプリは3人麻雀ぱぱ様の許可を得て\n狼天紅gamesが制作・運営しています",
+		"本アプリは3人麻雀ぱぱ様の許可を得て\n狼天紅ゲームズが制作・運営しています",
 		Rect2(250, 805, 1060, 80), 26, HORIZONTAL_ALIGNMENT_CENTER
 	)
 	notice.add_theme_color_override("font_color", Color("625754"))
@@ -182,7 +182,7 @@ func _enable_drag_scroll(content: RichTextLabel) -> void:
 
 func _credits_text() -> String:
 	return """[center][b]企画・ゲームデザイン・制作・運営[/b]
-狼天紅games
+狼天紅ゲームズ
 
 [b]店舗協力・店舗素材提供[/b]
 3人麻雀ぱぱ様

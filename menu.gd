@@ -254,7 +254,7 @@ func _build_member_select_panel() -> Control:
 	root.add_child(_intro_panel)
 
 	var btn_start := _make_image_button("res://assets/ui/menu_buttons/menu_btn_game_start.webp", Vector2(540, 176))
-	btn_start.position = Vector2(1430, 850)
+	btn_start.position = Vector2(SCREEN_SIZE.x - btn_start.size.x - 40, 850)
 	btn_start.pressed.connect(_on_match_start_pressed)
 	root.add_child(btn_start)
 
