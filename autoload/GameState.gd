@@ -1227,11 +1227,12 @@ func _finish_kita(player_idx: int, resume_npc: bool = false) -> void:
 		_recorder.record_kita(player_idx, _kita_tile,
 			players[player_idx].hand.duplicate(true) if not players[player_idx].is_npc else [])
 	if player_idx == 0:
+		current_player = player_idx
 		phase = Phase.PLAYER_TURN
 	else:
 		current_player = player_idx
 		phase = Phase.NPC_TURN
-		emit_signal("tile_drawn", player_idx)
+	emit_signal("tile_drawn", player_idx)
 	if _try_haku_pochi_tsumo(player_idx, new_tile):
 		return
 	if resume_npc and players[player_idx].is_npc:

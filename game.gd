@@ -1462,7 +1462,7 @@ func _on_kan_pressed() -> void:
 func _on_skip_pressed() -> void:
 	if GameState.phase == GameState.Phase.PLAYER_TURN:
 		var hand_ids: Array = MahjongLogic.get_ids(GameState.players[0].hand)
-		if MahjongLogic.is_complete_hand(hand_ids):
+		if GameState.players[0].is_riichi and MahjongLogic.is_complete_hand(hand_ids):
 			# オープン立直済みなら、ツモ和了を見送っても公開表示を維持する。
 			_show_player_hand_as_touhai = GameState.players[0].is_open_riichi
 			_set_action_buttons_state(false, false, false, false, false, false, false, false)
@@ -1569,13 +1569,14 @@ func _check_tsumo_auto() -> void:
 	var can_riichi: bool = GameState.can_player_riichi()
 	var can_kita: bool = GameState.can_player_kita()
 	var can_kan: bool = GameState.can_player_ankan() or GameState.can_player_kakan()
+	var can_decline_tsumo: bool = can_tsumo and bool(player.get("is_riichi", false))
 	if GameState.phase == GameState.Phase.AFTER_PON:
 		_set_action_buttons_state(true, false, false, false, false, false, false, false)
 		if _assist_btn != null:
 			_set_assist_toggle_visible(_can_show_assist_toggle())
 		_refresh_auto_assist()
 	else:
-		_set_action_buttons_state(false, can_tsumo, false, can_tsumo, can_riichi, false, can_kita, can_kan)
+		_set_action_buttons_state(false, can_tsumo, false, can_decline_tsumo, can_riichi, false, can_kita, can_kan)
 		if _assist_btn != null:
 			_set_assist_toggle_visible(_can_show_assist_toggle())
 		_refresh_auto_assist()
