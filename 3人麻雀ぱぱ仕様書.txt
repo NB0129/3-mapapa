@@ -1,6 +1,6 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 現状実装仕様書
-  最終更新: 2026/07/07（リリース前微調整・Android v8ビルド）
+  最終更新: 2026/07/21（Androidホーム登録・戻る操作・プライバシー導線修正、v9ビルド）
 
 ==================================================
 
@@ -16,9 +16,11 @@
   - iOS export preset: Export Project Only有効、Export Pathは ../iOSBuild/mapapa.ipa
     Targeted Device FamilyはiPhone & iPad（XcodeのTARGETED_DEVICE_FAMILY=1,2）
     ※ Xcodeで開くのは ../iOSBuild/mapapa.xcodeproj。export_pathのベース名に .xcodeproj を含めない。
-  - Android export preset: versionName=1.0.0、versionCode=8、AAB出力、targetSdk=35、minSdk=24
+  - Android export preset: versionName=1.0.0、versionCode=9、AAB出力、targetSdk=35、minSdk=24
     パッケージIDは com.sanmapapa、リリース署名は keystore/mapapa-release.keystore を使用する。
     release_password は export_presets.cfg に保存せず、リリース書き出し時のみ一時投入する。
+  - Android版は通常アプリとしてのみ登録し、ホームアプリ候補にはしない（package/show_as_launcher_app=false）。
+    完成AAB/APKにはMAIN/LAUNCHERだけを残し、CATEGORY_HOME、BOOT_COMPLETED受信、RECEIVE_BOOT_COMPLETED権限を含めない。
 
 【AutoLoad 順番（厳守）】
   1. AudioManager（autoload/AudioManager.gd）
@@ -44,7 +46,18 @@
   - 店舗情報は全画面ポップアップ。店舗ロゴ、店内写真、空行なしの4行紹介文、公認表記を掲載する。
   - 店舗情報から麻雀王国（https://mj-king.net/tempos/view/9784）と公式X（https://x.com/mahjong_88）をOS標準ブラウザで開く。
   - クレジットは全画面スクロール表示。制作担当「狼天紅ゲームズ」とGodot EngineのMITライセンスを掲載する。スマホの指ドラッグとPCの左クリックドラッグで本文を直接スクロールできる。
+  - クレジット下部の「プライバシーポリシーを見る」から https://rotenkogames.com/privacy をOS標準ブラウザで開く。
   - 各ポップアップは「戻る」またはui_cancelで閉じる。
+
+  【Android戻る・終了仕様】
+  - application/config/quit_on_go_back=false とし、Androidのシステム戻る要求を各画面で明示的に処理する。
+  - Window.go_back_requested と ui_cancel / KEY_BACK / KEY_ESCAPE は同じ戻る処理へ集約し、250ms以内の二重通知は1回として扱う。
+  - タイトルでは開いているポップアップを閉じ、通常表示ではアプリを正常終了する。
+  - メニューでは終了確認、設定、ルール表、メンツ選択を順に閉じ、通常表示ではタイトルへ戻る。
+  - 対局中は開いているポップアップを閉じ、通常表示では既存のホーム確認を表示する。確認後にメニューへ戻る。
+  - 対局リザルトから「卓上を見る」を表示している間は、システム戻るで同じリザルト表示へ戻る。
+  - 精算はメニュー、牌譜ビューアは一覧、牌譜一覧とシミュレーターはメニューへ戻る。
+  - Androidのホーム操作はOSへ委ねる。自プロセス強制終了や、終了後の自動再起動は行わない。
 
   【牌譜ビューア操作仕様】
   - 手牌直上に◀・▶・ターンスライダー・検討ボタンを横一列で大きく表示する。
@@ -999,7 +1012,7 @@
   - 戻るボタン左に設定アイコン（menu_icon_settings.webp、112×112px）を配置する。
   - メニュー設定ポップアップは menu_settings_panel.webp を背景にし、BGM音量・SE音量テキストとスライダーをコード描画で載せる。ゲーム終了・閉じるは menu_settings_exit.webp / menu_settings_close.webp の画像ボタンで表示する。
   - ゲーム終了は確認ポップアップ（はい/いいえ）を挟む。
-  - Android版は「はい」でセーブ後に自プロセスを終了し、戻る/ホーム操作不能時の緊急脱出手段とする。
+  - Android版を含め「はい」でセーブ後にSceneTreeの通常終了処理を行う。OS.killによる自プロセス強制終了は使用しない。
   - iOSは強制終了処理の対象外とし、App Store提出版ではゲーム終了ボタン自体を除外する予定。
   - ルール表ポップアップは、タブ切替時に本文を更新し、スクロール位置を先頭へ戻す。
   - ルール表本文は、スマホの指スワイプとPCの左クリックドラッグで縦スクロールできる。スクロールバー操作とマウスホイールも利用可能。

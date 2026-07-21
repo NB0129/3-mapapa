@@ -22,3 +22,13 @@ cd 3-mapapa
 iOS実機確認の詳細は [README_IOS.md](README_IOS.md) を参照。
 
 現時点ではApple Developer Program加入、証明書作成、Provisioning Profile作成は行わない。
+
+## Androidリリース安全確認
+
+AndroidのAABまたはAPKを書き出した後、次のスクリプトで完成物を検査する。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\verify_android_release.ps1" -ArtifactPath ".\builds\3-mapapa-v9.aab" -ExpectedPackage "com.sanmapapa" -ExpectedVersionCode 9
+```
+
+この検査は、パッケージID・versionCode・SDK値、既知のアップロード署名、同一コンポーネント上のMAIN/LAUNCHER、バックアップ無効、非debugビルドを確認する。あわせて、ホームアプリ登録・端末起動受信・アプリ側の宣言権限が存在しないことも検査する。Google Playへアップロードする前に必ず実行する。
