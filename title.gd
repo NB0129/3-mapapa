@@ -2,6 +2,7 @@ extends Control
 
 const STORE_PAGE_URL := "https://mj-king.net/tempos/view/9784"
 const STORE_X_URL := "https://x.com/mahjong_88"
+const PRIVACY_POLICY_URL := "https://rotenkogames.com/privacy"
 const BACK_INPUT_DEBOUNCE_MSEC := 250
 
 var store_popup: Control
@@ -176,7 +177,7 @@ func _build_credits_popup() -> Control:
 
 	var credits := RichTextLabel.new()
 	credits.position = Vector2(110, 125)
-	credits.size = Vector2(1340, 735)
+	credits.size = Vector2(1340, 650)
 	credits.bbcode_enabled = true
 	credits.fit_content = false
 	credits.scroll_active = true
@@ -187,6 +188,12 @@ func _build_credits_popup() -> Control:
 	credits.text = _credits_text()
 	panel.add_child(credits)
 	_enable_drag_scroll(credits)
+
+	var privacy_link := _make_text_button(
+		"プライバシーポリシーを見る", Rect2(470, 805, 620, 80), Color("10a7b7"), 28
+	)
+	privacy_link.pressed.connect(func(): OS.shell_open(PRIVACY_POLICY_URL))
+	panel.add_child(privacy_link)
 
 	var close_button := _make_text_button("戻る", Rect2(1325, 35, 165, 68), Color("d54a6d"), 28)
 	close_button.pressed.connect(overlay.hide)
