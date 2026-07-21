@@ -1,6 +1,11 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 更新履歴
 ==================================================
+【2026/07/21】実機クレジット表示・店舗外部リンクを修正（title.gd / export_presets.cfg / README.md / 仕様書）
+  - Android実機で中黒「・」が崩れて見える事象に対し、クレジットの「オリジナルBGM・SE制作」をASCII区切りの「オリジナルBGM / SE制作」へ変更。
+  - 店舗情報画面から麻雀王国ページおよび公式Xを開く外部リンクを削除。店舗情報・公認表記は維持し、外部ブラウザ遷移を行わない。
+  - AndroidのversionCodeを10へ更新。
+
 【2026/07/21】Androidホーム登録・戻る操作・プライバシー導線を修正（export_presets.cfg / project.godot / title.gd / menu.gd / game.gd / result.gd / 牌譜・シミュレーター画面 / README.md / scripts/verify_android_release.ps1 / 仕様書）
   - Android export presetの package/show_as_launcher_app をfalseへ変更し、本作が端末の既定ホームアプリ候補になる設定を削除。versionCodeを9へ更新。
   - application/config/quit_on_go_back=falseを明示し、Window.go_back_requested、ui_cancel、KEY_BACK、KEY_ESCAPEを各画面の既存戻る導線へ接続。キー押下だけを受け、キー解放・echoを無視し、250msの重複抑止で同一操作の二重発火を防止。

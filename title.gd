@@ -1,7 +1,5 @@
 extends Control
 
-const STORE_PAGE_URL := "https://mj-king.net/tempos/view/9784"
-const STORE_X_URL := "https://x.com/mahjong_88"
 const PRIVACY_POLICY_URL := "https://rotenkogames.com/privacy"
 const BACK_INPUT_DEBOUNCE_MSEC := 250
 
@@ -146,17 +144,9 @@ func _build_store_popup() -> Control:
 	description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	panel.add_child(description)
 
-	var store_link := _make_text_button("麻雀王国で詳しく見る", Rect2(100, 690, 620, 92), Color("10a7b7"))
-	store_link.pressed.connect(func(): OS.shell_open(STORE_PAGE_URL))
-	panel.add_child(store_link)
-
-	var x_link := _make_text_button("公式Xを見る", Rect2(840, 690, 620, 92), Color("31343a"))
-	x_link.pressed.connect(func(): OS.shell_open(STORE_X_URL))
-	panel.add_child(x_link)
-
 	var notice := _make_label(
 		"本アプリは3人麻雀ぱぱ様の許可を得て\n狼天紅ゲームズが制作・運営しています",
-		Rect2(250, 805, 1060, 80), 26, HORIZONTAL_ALIGNMENT_CENTER
+		Rect2(250, 720, 1060, 80), 26, HORIZONTAL_ALIGNMENT_CENTER
 	)
 	notice.add_theme_color_override("font_color", Color("625754"))
 	panel.add_child(notice)
@@ -236,7 +226,7 @@ Godot Engine
 [b]UI・背景・キャラクター制作[/b]
 Adobe Firefly
 
-[b]オリジナルBGM・SE制作[/b]
+[b]オリジナルBGM / SE制作[/b]
 Suno
 
 [b]キャラクターボイス[/b]
