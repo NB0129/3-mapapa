@@ -3,9 +3,48 @@ extends Control
 const SCREEN_SIZE := Vector2(1920, 1080)
 const ENTRY_H := 290.0
 const ENTRY_GAP := 12.0
+const BACK_INPUT_DEBOUNCE_MSEC := 250
+
+var _last_back_input_msec: int = -BACK_INPUT_DEBOUNCE_MSEC
 
 func _ready() -> void:
+	get_window().go_back_requested.connect(_on_system_back_requested)
 	_build_ui()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _consume_back_input(event):
+		return
+	_handle_back_navigation()
+
+
+func _on_system_back_requested() -> void:
+	if _accept_back_request():
+		_handle_back_navigation()
+
+
+func _handle_back_navigation() -> void:
+	get_tree().change_scene_to_file("res://Menu.tscn")
+
+
+func _consume_back_input(event: InputEvent) -> bool:
+	var is_back := event.is_action_pressed("ui_cancel")
+	if event is InputEventKey:
+		if not event.pressed or event.echo:
+			return false
+		is_back = is_back or event.keycode == KEY_BACK or event.keycode == KEY_ESCAPE
+	if not is_back:
+		return false
+	get_viewport().set_input_as_handled()
+	return _accept_back_request()
+
+
+func _accept_back_request() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _last_back_input_msec < BACK_INPUT_DEBOUNCE_MSEC:
+		return false
+	_last_back_input_msec = now
+	return true
 
 func _build_ui() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)

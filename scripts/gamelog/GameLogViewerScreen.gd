@@ -18,6 +18,7 @@ const RIGHT_X      := 1410.0
 const RIGHT_W      := 498.0
 const CONTENT_Y    := 148.0
 const BOTTOM_Y     := 750.0
+const BACK_INPUT_DEBOUNCE_MSEC := 250
 
 var _log: Dictionary = {}
 var _round_idx: int = 0
@@ -46,12 +47,49 @@ var _center_round_lbl: Label
 var _center_wall_lbl: Label
 var _center_turn_lbl: Label
 var _back_btn: Button
+var _last_back_input_msec: int = -BACK_INPUT_DEBOUNCE_MSEC
 
 
 func _ready() -> void:
+	get_window().go_back_requested.connect(_on_system_back_requested)
 	_load_log()
 	_build_ui()
 	_select_round(0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _consume_back_input(event):
+		return
+	_handle_back_navigation()
+
+
+func _on_system_back_requested() -> void:
+	if _accept_back_request():
+		_handle_back_navigation()
+
+
+func _handle_back_navigation() -> void:
+	get_tree().change_scene_to_file("res://scenes/gamelog/GameLogListScreen.tscn")
+
+
+func _consume_back_input(event: InputEvent) -> bool:
+	var is_back := event.is_action_pressed("ui_cancel")
+	if event is InputEventKey:
+		if not event.pressed or event.echo:
+			return false
+		is_back = is_back or event.keycode == KEY_BACK or event.keycode == KEY_ESCAPE
+	if not is_back:
+		return false
+	get_viewport().set_input_as_handled()
+	return _accept_back_request()
+
+
+func _accept_back_request() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _last_back_input_msec < BACK_INPUT_DEBOUNCE_MSEC:
+		return false
+	_last_back_input_msec = now
+	return true
 
 
 func _load_log() -> void:

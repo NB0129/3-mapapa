@@ -7,6 +7,7 @@ static var log_context_label: String = ""
 static var initial_dead_tiles: Dictionary = {}
 static var initial_total_wall: int = 61
 
+const BACK_INPUT_DEBOUNCE_MSEC := 250
 const SCREEN_SIZE   := Vector2(1920, 1080)
 const HAND_TILE_W   := 58.0
 const HAND_TILE_H   := 80.0
@@ -95,8 +96,10 @@ var _dead_expanded: bool = false
 var _dead_toggle_btn: Button = null
 var _total_wall: int = 61
 var _wall_spinbox: SpinBox = null
+var _last_back_input_msec: int = -BACK_INPUT_DEBOUNCE_MSEC
 
 func _ready() -> void:
+	get_window().go_back_requested.connect(_on_system_back_requested)
 	_init_dead_dicts()
 	_build_ui()
 	if not initial_hand.is_empty():
@@ -115,6 +118,41 @@ func _ready() -> void:
 		initial_total_wall = 61
 	if actual_discard_id >= 0 and _hand.size() == 14:
 		_run_analysis()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _consume_back_input(event):
+		return
+	_handle_back_navigation()
+
+
+func _on_system_back_requested() -> void:
+	if _accept_back_request():
+		_handle_back_navigation()
+
+
+func _handle_back_navigation() -> void:
+	_on_back_pressed()
+
+
+func _consume_back_input(event: InputEvent) -> bool:
+	var is_back := event.is_action_pressed("ui_cancel")
+	if event is InputEventKey:
+		if not event.pressed or event.echo:
+			return false
+		is_back = is_back or event.keycode == KEY_BACK or event.keycode == KEY_ESCAPE
+	if not is_back:
+		return false
+	get_viewport().set_input_as_handled()
+	return _accept_back_request()
+
+
+func _accept_back_request() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _last_back_input_msec < BACK_INPUT_DEBOUNCE_MSEC:
+		return false
+	_last_back_input_msec = now
+	return true
 
 func _init_dead_dicts() -> void:
 	for st: Dictionary in _SPECIAL_TILES:

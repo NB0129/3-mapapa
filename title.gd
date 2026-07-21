@@ -2,24 +2,57 @@ extends Control
 
 const STORE_PAGE_URL := "https://mj-king.net/tempos/view/9784"
 const STORE_X_URL := "https://x.com/mahjong_88"
+const BACK_INPUT_DEBOUNCE_MSEC := 250
 
 var store_popup: Control
 var credits_popup: Control
+var _last_back_input_msec: int = -BACK_INPUT_DEBOUNCE_MSEC
 
 
 func _ready() -> void:
+	get_window().go_back_requested.connect(_on_system_back_requested)
 	_build_ui()
 	AudioManager.play_bgm("bgm_title.ogg")
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
-		if store_popup.visible:
-			store_popup.hide()
-			get_viewport().set_input_as_handled()
-		elif credits_popup.visible:
-			credits_popup.hide()
-			get_viewport().set_input_as_handled()
+	if not _consume_back_input(event):
+		return
+	_handle_back_navigation()
+
+
+func _on_system_back_requested() -> void:
+	if _accept_back_request():
+		_handle_back_navigation()
+
+
+func _handle_back_navigation() -> void:
+	if store_popup.visible:
+		store_popup.hide()
+	elif credits_popup.visible:
+		credits_popup.hide()
+	else:
+		get_tree().quit()
+
+
+func _consume_back_input(event: InputEvent) -> bool:
+	var is_back := event.is_action_pressed("ui_cancel")
+	if event is InputEventKey:
+		if not event.pressed or event.echo:
+			return false
+		is_back = is_back or event.keycode == KEY_BACK or event.keycode == KEY_ESCAPE
+	if not is_back:
+		return false
+	get_viewport().set_input_as_handled()
+	return _accept_back_request()
+
+
+func _accept_back_request() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _last_back_input_msec < BACK_INPUT_DEBOUNCE_MSEC:
+		return false
+	_last_back_input_msec = now
+	return true
 
 
 func _build_ui() -> void:

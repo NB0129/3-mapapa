@@ -6,6 +6,7 @@ const LEFT_W := 512.0
 const MID_W := 768.0
 const RIGHT_W := 640.0
 const SLIDE_SEC := 0.55
+const BACK_INPUT_DEBOUNCE_MSEC := 250
 const SEATS := ["bottom", "right", "top"]
 const NPC_DESCRIPTIONS := {
 	"kuma_black": "くまぱぱの中に生まれた別の人格\nが具現化したくま",
@@ -40,8 +41,10 @@ var _settings_popup: Panel
 var _exit_confirm_popup: Panel
 var _bgm_slider: HSlider
 var _se_slider: HSlider
+var _last_back_input_msec: int = -BACK_INPUT_DEBOUNCE_MSEC
 
 func _ready() -> void:
+	get_window().go_back_requested.connect(_on_system_back_requested)
 	_seat_npcs = SaveData.selected_npc_seats.duplicate(true)
 	_empty_seat = SaveData.selected_empty_seat
 	if _seat_npcs.is_empty():
@@ -52,6 +55,50 @@ func _ready() -> void:
 	_refresh_stats()
 	AudioManager.play_bgm("bgm_menyu.ogg")
 	call_deferred("_play_entry_animation")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _consume_back_input(event):
+		return
+	_handle_back_navigation()
+
+
+func _on_system_back_requested() -> void:
+	if _accept_back_request():
+		_handle_back_navigation()
+
+
+func _handle_back_navigation() -> void:
+	if _exit_confirm_popup != null and _exit_confirm_popup.visible:
+		_on_exit_confirm_no_pressed()
+	elif _settings_popup != null and _settings_popup.visible:
+		_settings_popup.visible = false
+	elif _rules_popup != null and _rules_popup.visible:
+		_rules_popup.visible = false
+	elif _select_panel != null and _select_panel.position.x < SCREEN_SIZE.x:
+		_show_main_menu()
+	else:
+		get_tree().change_scene_to_file("res://Title.tscn")
+
+
+func _consume_back_input(event: InputEvent) -> bool:
+	var is_back := event.is_action_pressed("ui_cancel")
+	if event is InputEventKey:
+		if not event.pressed or event.echo:
+			return false
+		is_back = is_back or event.keycode == KEY_BACK or event.keycode == KEY_ESCAPE
+	if not is_back:
+		return false
+	get_viewport().set_input_as_handled()
+	return _accept_back_request()
+
+
+func _accept_back_request() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _last_back_input_msec < BACK_INPUT_DEBOUNCE_MSEC:
+		return false
+	_last_back_input_msec = now
+	return true
 
 func _build_ui() -> void:
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -685,10 +732,6 @@ func _on_exit_game_pressed() -> void:
 func _on_exit_confirm_yes_pressed() -> void:
 	SaveData.save_data()
 	_exit_confirm_popup.visible = false
-	var os_name := OS.get_name()
-	if os_name == "Android":
-		OS.kill(OS.get_process_id())
-		return
 	get_tree().quit()
 
 func _on_exit_confirm_no_pressed() -> void:

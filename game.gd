@@ -243,6 +243,7 @@ var _oorasu_bgm_index: int = 0
 # 初期化
 # ============================================================
 func _ready() -> void:
+	get_window().go_back_requested.connect(_on_system_back_requested)
 	_build_ui()
 	_connect_signals()
 	_build_bgm_playlists()
@@ -3466,16 +3467,15 @@ const _DBG_SW := 58
 const _DBG_SH := 80
 const _DBG_GAP := 4
 const _DBG_DGAP := 14
+const BACK_INPUT_DEBOUNCE_MSEC := 250
+var _last_back_input_msec: int = -BACK_INPUT_DEBOUNCE_MSEC
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _consume_back_input(event):
+		_handle_back_navigation()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE:
-			if _home_confirm_popup != null and _home_confirm_popup.visible:
-				_home_confirm_popup.visible = false
-			else:
-				get_tree().change_scene_to_file("res://Menu.tscn")
-			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_F1:
+		if event.keycode == KEY_F1:
 			_open_debug_for(0)
 		elif event.keycode == KEY_F2:
 			_open_debug_for(RIGHT_IDX)
@@ -3485,6 +3485,48 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_rinshan_debug()
 		elif event.keycode == KEY_F5:
 			_toggle_npc_hand_debug()
+
+
+func _on_system_back_requested() -> void:
+	if _accept_back_request():
+		_handle_back_navigation()
+
+
+func _consume_back_input(event: InputEvent) -> bool:
+	var is_back := event.is_action_pressed("ui_cancel")
+	if event is InputEventKey:
+		if not event.pressed or event.echo:
+			return false
+		is_back = is_back or event.keycode == KEY_BACK or event.keycode == KEY_ESCAPE
+	if not is_back:
+		return false
+	get_viewport().set_input_as_handled()
+	return _accept_back_request()
+
+
+func _accept_back_request() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _last_back_input_msec < BACK_INPUT_DEBOUNCE_MSEC:
+		return false
+	_last_back_input_msec = now
+	return true
+
+
+func _handle_back_navigation() -> void:
+	if _home_confirm_popup != null and _home_confirm_popup.visible:
+		_home_confirm_popup.visible = false
+	elif _settings_popup != null and _settings_popup.visible:
+		_on_settings_close_pressed()
+	elif _rules_popup != null and _rules_popup.visible:
+		_rules_popup.visible = false
+	elif _debug_rinshan_panel != null and _debug_rinshan_panel.visible:
+		_debug_rinshan_panel.visible = false
+	elif _debug_panel != null and _debug_panel.visible:
+		_debug_panel.visible = false
+	elif _btn_result_back != null and _btn_result_back.visible:
+		_on_result_back_pressed()
+	else:
+		_on_home_icon_pressed()
 
 func _build_debug_buttons() -> Control:
 	var box := Control.new()
