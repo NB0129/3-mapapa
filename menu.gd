@@ -665,33 +665,34 @@ func _build_settings_popup() -> Panel:
 	panel_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(panel_bg)
 
-	panel.add_child(_make_label("BGM音量", Vector2(126, 150), 34))
+	# 設定パネル（幅860）の中央 x=430 を基準に、ラベルと操作部を収める。
+	panel.add_child(_make_label("BGM音量", Vector2(140, 150), 34))
 	_bgm_slider = HSlider.new()
 	_bgm_slider.min_value = 0.0
 	_bgm_slider.max_value = 1.0
 	_bgm_slider.step = 0.05
-	_bgm_slider.position = Vector2(350, 158)
-	_bgm_slider.size = Vector2(450, 48)
+	_bgm_slider.position = Vector2(330, 158)
+	_bgm_slider.size = Vector2(400, 48)
 	_bgm_slider.value_changed.connect(_on_bgm_slider_changed)
 	panel.add_child(_bgm_slider)
 
-	panel.add_child(_make_label("SE音量", Vector2(126, 244), 34))
+	panel.add_child(_make_label("SE音量", Vector2(140, 244), 34))
 	_se_slider = HSlider.new()
 	_se_slider.min_value = 0.0
 	_se_slider.max_value = 1.0
 	_se_slider.step = 0.05
-	_se_slider.position = Vector2(350, 252)
-	_se_slider.size = Vector2(450, 48)
+	_se_slider.position = Vector2(330, 252)
+	_se_slider.size = Vector2(400, 48)
 	_se_slider.value_changed.connect(_on_se_slider_changed)
 	panel.add_child(_se_slider)
 
 	var exit_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_exit.webp", Vector2(320, 138))
-	exit_btn.position = Vector2(175, 345)
+	exit_btn.position = Vector2(135, 345)
 	exit_btn.pressed.connect(_on_exit_game_pressed)
 	panel.add_child(exit_btn)
 
 	var close_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_close.webp", Vector2(250, 124))
-	close_btn.position = Vector2(515, 352)
+	close_btn.position = Vector2(475, 352)
 	close_btn.pressed.connect(func(): panel.visible = false)
 	panel.add_child(close_btn)
 	return panel

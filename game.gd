@@ -4282,30 +4282,31 @@ func _build_settings_popup() -> Panel:
 	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.3))
 	panel.add_child(title_lbl)
 
-	panel.add_child(_make_label("BGM音量", Vector2(60, 188), 44))
+	# 設定パネル（幅1120）の中央 x=560 を基準に、各項目を中央寄せする。
+	panel.add_child(_make_label("BGM音量", Vector2(160, 188), 44))
 	_bgm_slider = HSlider.new()
 	_bgm_slider.min_value = 0.0
 	_bgm_slider.max_value = 1.0
 	_bgm_slider.step = 0.05
-	_bgm_slider.position = Vector2(380, 196)
-	_bgm_slider.size = Vector2(640, 60)
+	_bgm_slider.position = Vector2(400, 196)
+	_bgm_slider.size = Vector2(560, 60)
 	_bgm_slider.value_changed.connect(_on_bgm_slider_changed)
 	panel.add_child(_bgm_slider)
 
-	panel.add_child(_make_label("SE音量", Vector2(60, 308), 44))
+	panel.add_child(_make_label("SE音量", Vector2(160, 308), 44))
 	_se_slider = HSlider.new()
 	_se_slider.min_value = 0.0
 	_se_slider.max_value = 1.0
 	_se_slider.step = 0.05
-	_se_slider.position = Vector2(380, 316)
-	_se_slider.size = Vector2(640, 60)
+	_se_slider.position = Vector2(400, 316)
+	_se_slider.size = Vector2(560, 60)
 	_se_slider.value_changed.connect(_on_se_slider_changed)
 	panel.add_child(_se_slider)
 
-	panel.add_child(_make_label("打牌アシスト", Vector2(60, 440), 44))
+	panel.add_child(_make_label("打牌アシスト", Vector2(160, 440), 44))
 	_assist_mode_option = OptionButton.new()
-	_assist_mode_option.position = Vector2(380, 432)
-	_assist_mode_option.size = Vector2(640, 84)
+	_assist_mode_option.position = Vector2(400, 432)
+	_assist_mode_option.size = Vector2(560, 84)
 	_assist_mode_option.add_theme_font_size_override("font_size", 36)
 	_assist_mode_option.add_item("OFF", 0)
 	_assist_mode_option.add_item("★だけ表示", 1)
@@ -4314,9 +4315,9 @@ func _build_settings_popup() -> Panel:
 	_assist_mode_option.item_selected.connect(_on_assist_mode_selected)
 	panel.add_child(_assist_mode_option)
 
-	panel.add_child(_make_label("リーチ演出", Vector2(60, 582), 44))
+	panel.add_child(_make_label("リーチ演出", Vector2(300, 582), 44))
 	_reach_cutin_btn = _make_button("", Color(0.2, 0.3, 0.6))
-	_reach_cutin_btn.position = Vector2(520, 556)
+	_reach_cutin_btn.position = Vector2(580, 556)
 	_reach_cutin_btn.custom_minimum_size = Vector2(198, 87)
 	_reach_cutin_btn.size = _reach_cutin_btn.custom_minimum_size
 	_reach_cutin_btn.focus_mode = Control.FOCUS_NONE
