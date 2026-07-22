@@ -1,6 +1,6 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 現状実装仕様書
-  最終更新: 2026/07/23（設定ポップアップを中央基準へ再配置、v13ビルド）
+  最終更新: 2026/07/23（メニュー設定背景を画面中央へ配置、v14ビルド）
 
 ==================================================
 
@@ -16,7 +16,7 @@
   - iOS export preset: Export Project Only有効、Export Pathは ../iOSBuild/mapapa.ipa
     Targeted Device FamilyはiPhone & iPad（XcodeのTARGETED_DEVICE_FAMILY=1,2）
     ※ Xcodeで開くのは ../iOSBuild/mapapa.xcodeproj。export_pathのベース名に .xcodeproj を含めない。
-  - Android export preset: versionName=1.0.0、versionCode=13、AAB出力、targetSdk=35、minSdk=24
+  - Android export preset: versionName=1.0.0、versionCode=14、AAB出力、targetSdk=35、minSdk=24
     パッケージIDは com.sanmapapa、リリース署名は keystore/mapapa-release.keystore を使用する。
     release_password は export_presets.cfg に保存せず、リリース書き出し時のみ一時投入する。
   - Android版は通常アプリとしてのみ登録し、ホームアプリ候補にはしない（package/show_as_launcher_app=false）。

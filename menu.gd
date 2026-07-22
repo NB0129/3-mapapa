@@ -651,8 +651,9 @@ func _enable_drag_scroll(scroll: ScrollContainer, surface_parent: Control) -> vo
 
 func _build_settings_popup() -> Panel:
 	var panel := Panel.new()
-	panel.position = Vector2(530, 210)
 	panel.size = Vector2(860, 560)
+	# 背景パネル自体を1920x1080画面の中央へ置く（x=530, y=260）。
+	panel.position = (SCREEN_SIZE - panel.size) * 0.5
 	var empty_style := StyleBoxEmpty.new()
 	panel.add_theme_stylebox_override("panel", empty_style)
 
