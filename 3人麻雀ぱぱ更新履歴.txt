@@ -4,6 +4,8 @@
 【2026/07/23】設定ポップアップの内容を中央寄せ（menu.gd / export_presets.cfg / README.md / 仕様書）
   - BGM音量・SE音量ラベル、両スライダー、「終了」「閉じる」ボタンをまとめて右へ40px移動し、装飾を含むパネル内で中央寄りに調整。
   - AndroidのversionCodeを12へ更新。
+  - リリース署名付き `builds/3-mapapa-v12.aab` を作成。AABのSHA-256は `6F215A11C737F6BFA1D3E863CC35164F6182F3DBF27847337A54307329CF38AD`。
+  - Android実機をv12へ更新インストールし、package=com.sanmapapa、versionCode=12を確認。
 
 【2026/07/22】店舗情報ボタン・紹介画面を削除（title.gd / export_presets.cfg / README.md / 仕様書）
   - タイトル画面から「店舗情報」ボタンを削除し、店舗ロゴ・店内写真・住所・料金・公認表記を表示する店舗紹介ポップアップも削除。
