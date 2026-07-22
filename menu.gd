@@ -686,12 +686,12 @@ func _build_settings_popup() -> Panel:
 	panel.add_child(_se_slider)
 
 	var exit_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_exit.webp", Vector2(320, 138))
-	exit_btn.position = Vector2(270, 332)
+	exit_btn.position = Vector2(135, 345)
 	exit_btn.pressed.connect(_on_exit_game_pressed)
 	panel.add_child(exit_btn)
 
 	var close_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_close.webp", Vector2(250, 124))
-	close_btn.position = Vector2(305, 430)
+	close_btn.position = Vector2(475, 352)
 	close_btn.pressed.connect(func(): panel.visible = false)
 	panel.add_child(close_btn)
 	return panel
