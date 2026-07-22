@@ -3,7 +3,6 @@ extends Control
 const PRIVACY_POLICY_URL := "https://rotenkogames.com/privacy"
 const BACK_INPUT_DEBOUNCE_MSEC := 250
 
-var store_popup: Control
 var credits_popup: Control
 var _last_back_input_msec: int = -BACK_INPUT_DEBOUNCE_MSEC
 
@@ -26,9 +25,7 @@ func _on_system_back_requested() -> void:
 
 
 func _handle_back_navigation() -> void:
-	if store_popup.visible:
-		store_popup.hide()
-	elif credits_popup.visible:
+	if credits_popup.visible:
 		credits_popup.hide()
 	else:
 		get_tree().quit()
@@ -72,20 +69,12 @@ func _build_ui() -> void:
 	start_button.pressed.connect(func(): get_tree().change_scene_to_file("res://Menu.tscn"))
 	add_child(start_button)
 
-	var store_button := _make_image_button(
-		"res://assets/ui/menu_buttons/menu_title_store_info.webp", Rect2(70, 840, 500, 190)
-	)
-	store_button.pressed.connect(_show_store_popup)
-	add_child(store_button)
-
 	var credits_button := _make_image_button(
 		"res://assets/ui/menu_buttons/menu_title_credits.webp", Rect2(1350, 840, 500, 190)
 	)
 	credits_button.pressed.connect(_show_credits_popup)
 	add_child(credits_button)
 
-	store_popup = _build_store_popup()
-	add_child(store_popup)
 	credits_popup = _build_credits_popup()
 	add_child(credits_popup)
 
@@ -107,54 +96,6 @@ func _make_image_button(texture_path: String, rect: Rect2) -> TextureButton:
 		button.position = rect.position
 	)
 	return button
-
-
-func _build_store_popup() -> Control:
-	var overlay := _make_overlay()
-	var panel := _make_panel(Rect2(180, 70, 1560, 940))
-	overlay.add_child(panel)
-
-	var title := _make_label("店舗情報", Rect2(70, 32, 1420, 75), 52, HORIZONTAL_ALIGNMENT_CENTER)
-	panel.add_child(title)
-
-	var badge := _make_label("3人麻雀ぱぱ様 公認アプリ", Rect2(70, 105, 1420, 50), 30, HORIZONTAL_ALIGNMENT_CENTER)
-	badge.add_theme_color_override("font_color", Color("c43d62"))
-	panel.add_child(badge)
-
-	var photo := TextureRect.new()
-	photo.position = Vector2(70, 175)
-	photo.size = Vector2(650, 485)
-	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	photo.texture = load("res://assets/store/papa_interior.webp")
-	panel.add_child(photo)
-
-	var logo := TextureRect.new()
-	logo.position = Vector2(820, 175)
-	logo.size = Vector2(560, 250)
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.texture = load("res://assets/store/papa_logo.webp")
-	panel.add_child(logo)
-
-	var description := _make_label(
-		"山手線御徒町駅から徒歩1分\n東京でフリー三麻を打つなら、\nぜひ3人麻雀ぱぱへ\nセット料金：1卓1時間1,200円",
-		Rect2(790, 420, 700, 275), 34, HORIZONTAL_ALIGNMENT_CENTER
-	)
-	description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	panel.add_child(description)
-
-	var notice := _make_label(
-		"本アプリは3人麻雀ぱぱ様の許可を得て\n狼天紅ゲームズが制作・運営しています",
-		Rect2(250, 720, 1060, 80), 26, HORIZONTAL_ALIGNMENT_CENTER
-	)
-	notice.add_theme_color_override("font_color", Color("625754"))
-	panel.add_child(notice)
-
-	var close_button := _make_text_button("戻る", Rect2(1325, 35, 165, 68), Color("d54a6d"), 28)
-	close_button.pressed.connect(overlay.hide)
-	panel.add_child(close_button)
-	return overlay
 
 
 func _build_credits_popup() -> Control:
@@ -250,13 +191,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."""
 
 
-func _show_store_popup() -> void:
-	credits_popup.hide()
-	store_popup.show()
-
-
 func _show_credits_popup() -> void:
-	store_popup.hide()
 	credits_popup.show()
 
 
