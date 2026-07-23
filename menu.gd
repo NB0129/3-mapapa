@@ -687,13 +687,18 @@ func _build_settings_popup() -> Panel:
 	_se_slider.value_changed.connect(_on_se_slider_changed)
 	panel.add_child(_se_slider)
 
-	var exit_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_exit.webp", Vector2(320, 138))
-	exit_btn.position = Vector2(260, 390)
-	exit_btn.pressed.connect(_on_exit_game_pressed)
-	panel.add_child(exit_btn)
+	# Windows上のGodotでも --preview-ios-settings を付ければ、iOS用レイアウトを確認できる。
+	var is_ios := OS.get_name() == "iOS" or (
+		OS.is_debug_build() and OS.get_cmdline_user_args().has("--preview-ios-settings")
+	)
+	if not is_ios:
+		var exit_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_exit.webp", Vector2(320, 138))
+		exit_btn.position = Vector2(260, 390)
+		exit_btn.pressed.connect(_on_exit_game_pressed)
+		panel.add_child(exit_btn)
 
 	var close_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_close.webp", Vector2(250, 124))
-	close_btn.position = Vector2(600, 397)
+	close_btn.position = Vector2(500 if is_ios else 600, 397)
 	close_btn.pressed.connect(func(): panel.visible = false)
 	panel.add_child(close_btn)
 	return panel
