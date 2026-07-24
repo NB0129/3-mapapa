@@ -1,6 +1,10 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 更新履歴
 ==================================================
+【2026/07/24】iOS公開名を変更（project.godot / App Store Connect / 仕様書）
+  - App Storeの公開名とiOSホーム画面の表示名を「3人麻雀ぱぱ-雀荘体験シリーズ」に統一。
+  - バンドルID `com.nb0129.mapapa3`、Marketing Version 1.0.0、Build Number 5は変更しない。
+
 【2026/07/24】iOSリリース設定をMacBookの署名環境へ統一（export_presets.cfg / README_IOS.md / 仕様書）
   - iOSのTeam IDを有効な配布プロファイルと同じ `W2B76N22QJ` に統一。
   - Marketing Versionを1.0.0、Build Numberを5に設定。
