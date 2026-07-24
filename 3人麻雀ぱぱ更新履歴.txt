@@ -1,6 +1,12 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 更新履歴
 ==================================================
+【2026/07/24】iOSリリース設定をMacBookの署名環境へ統一（export_presets.cfg / README_IOS.md / 仕様書）
+  - iOSのTeam IDを有効な配布プロファイルと同じ `W2B76N22QJ` に統一。
+  - Marketing Versionを1.0.0、Build Numberを5に設定。
+  - Xcode 26.5の自動署名と競合しないよう、ReleaseのCode Sign IdentityをApple Developmentに設定。
+  - Godot 4.6.3が生成する未使用権限の空Purpose Stringを、Xcodeアーカイブ前に削除する手順を追加。
+
 【2026/07/23】メニュー設定レイアウトを確定（menu.gd / export_presets.cfg / README.md / 仕様書）
   - 背景パネルを画面中央へ配置したうえで、BGM/SE、スライダー、ゲーム終了、閉じるを右下へ再配置。
   - AndroidのversionCodeを15へ更新。

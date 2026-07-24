@@ -70,8 +70,11 @@
 - Export Path: `../iOSBuild/mapapa.ipa`
 - Bundle Identifier: `com.nb0129.mapapa3`
 - Target Device Family: iPhone & iPad（iPhone実機確認用にiPhoneを含める）
-- Team ID: `J9PMYUQB9V`
-- Code Sign Identity / Provisioning Profile: 未設定
+- Team ID: `W2B76N22QJ`
+- Code Sign Identity: `Apple Development`（Xcode自動署名でアーカイブし、配布時に再署名）
+- Provisioning Profile: 未設定（Xcode自動管理）
+- Marketing Version: `1.0.0`
+- Build Number: `5`
 
 Provisioning Profileは未設定のため、Xcode側で無料Apple IDまたは加入後のTeamを選ぶ。
 
@@ -83,6 +86,17 @@ Provisioning Profileは未設定のため、Xcode側で無料Apple IDまたは�
 - `../iOSBuild/mapapa.xcodeproj/project.pbxproj` ... Xcodeで開くプロジェクト
 - `../iOSBuild/mapapa.pck`
 - `../iOSBuild/mapapa.xcframework`
+
+Godot 4.6.3は、未使用のカメラ・マイク・写真ライブラリのPurpose Stringを空文字で
+`mapapa/mapapa-Info.plist`へ生成する。Xcodeでアーカイブする前に、未使用の次の3キーを
+削除して空文字警告を解消する。
+
+```sh
+/usr/libexec/PlistBuddy -c 'Delete :NSCameraUsageDescription' \
+  -c 'Delete :NSMicrophoneUsageDescription' \
+  -c 'Delete :NSPhotoLibraryUsageDescription' \
+  ../iOSBuild/mapapa/mapapa-Info.plist
+```
 
 Xcode側の `TARGETED_DEVICE_FAMILY` は `1,2` になり、iPhone実機とiPadの両方を対象にする。
 
