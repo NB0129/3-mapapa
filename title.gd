@@ -27,7 +27,7 @@ func _on_system_back_requested() -> void:
 func _handle_back_navigation() -> void:
 	if credits_popup.visible:
 		credits_popup.hide()
-	else:
+	elif OS.get_name() != "iOS":
 		get_tree().quit()
 
 

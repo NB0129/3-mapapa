@@ -28,7 +28,6 @@ AudioManager="*res://autoload/AudioManager.gd"
 MahjongLogic="*res://autoload/MahjongLogic.gd"
 GameState="*res://autoload/GameState.gd"
 SaveData="*res://autoload/SaveData.gd"
-ScreenshotManager="*res://autoload/ScreenshotManager.gd"
 
 [display]
 

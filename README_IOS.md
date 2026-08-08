@@ -27,7 +27,7 @@
 ## タッチ入力
 
 - 通常の `Button.pressed` はGodotのControl入力に任せる。
-- 手牌、メンツ選択、デバッグパネルなど、自前で `gui_input` を見ている箇所は `InputEventMouseButton` と `InputEventScreenTouch` の両方を受ける。
+- 手牌、メンツ選択など、自前で `gui_input` を見ている箇所は `InputEventMouseButton` と `InputEventScreenTouch` の両方を受ける。
 - `input_devices/pointing/emulate_mouse_from_touch=true` として、iOS実機タッチでGodot標準 `Button.pressed` が発火するようにする。
 - `input_devices/pointing/emulate_touch_from_mouse=false` として、PC確認時のマウス操作が実機タッチ処理を二重に呼ばないようにする。
 - 自前 `gui_input` 判定では、iOS/Androidなど `OS.has_feature("mobile")` の場合に `InputEventMouseButton` を無視し、`InputEventScreenTouch` のみで処理する。これによりタッチ由来の擬似マウスイベントとの二重発火を避ける。
@@ -49,7 +49,6 @@
 - 手牌の1枚選択が誤タップしないか。
 - リーチ宣言牌の2回タップ操作が小さすぎないか。
 - アクションボタンが指で押しやすいか。
-- デバッグパネルは開発用なので、必要ならiPad/横画面前提にする。
 
 ## リーチカットイン
 
@@ -74,7 +73,7 @@
 - Code Sign Identity: `Apple Development`（Xcode自動署名でアーカイブし、配布時に再署名）
 - Provisioning Profile: 未設定（Xcode自動管理）
 - Marketing Version: `1.0.0`
-- Build Number: `5`
+- Build Number: `7`
 
 Provisioning Profileは未設定のため、Xcode側で無料Apple IDまたは加入後のTeamを選ぶ。
 

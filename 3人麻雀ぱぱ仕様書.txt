@@ -1,6 +1,6 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 現状実装仕様書
-  最終更新: 2026/07/24（iOS公開名を「3人麻雀ぱぱ-雀荘体験シリーズ」に変更）
+  最終更新: 2026/08/09（ストア再ビルド前の製品安全修正）
 
 ==================================================
 
@@ -16,11 +16,11 @@
   - iOS Audio: audio/general/ios/session_category=3（Playback）、mix_with_others=false
   - iOS export preset: Export Project Only有効、Export Pathは ../iOSBuild/mapapa.ipa
     Targeted Device FamilyはiPhone & iPad（XcodeのTARGETED_DEVICE_FAMILY=1,2）
-    Team IDはW2B76N22QJ、Marketing Versionは1.0.0、Build Numberは5。
+    Team IDはW2B76N22QJ、Marketing Versionは1.0.0、Build Numberは7。
     ReleaseのCode Sign IdentityはApple Developmentとし、Xcodeの自動署名を使用する。
     Godot書き出し後、未使用のCamera/Microphone/Photo Libraryの空Purpose Stringを生成Info.plistから削除する。
     ※ Xcodeで開くのは ../iOSBuild/mapapa.xcodeproj。export_pathのベース名に .xcodeproj を含めない。
-  - Android export preset: versionName=1.0.0、versionCode=15、AAB出力、targetSdk=35、minSdk=24
+  - Android export preset: versionName=1.0.0、versionCode=16、AAB出力、targetSdk=35、minSdk=24
     パッケージIDは com.sanmapapa、リリース署名は keystore/mapapa-release.keystore を使用する。
     release_password は export_presets.cfg に保存せず、リリース書き出し時のみ一時投入する。
   - Android版は通常アプリとしてのみ登録し、ホームアプリ候補にはしない（package/show_as_launcher_app=false）。
@@ -262,49 +262,12 @@
                ColorRectの緑背景の上に重ねて配置（フォールバック兼用）
 
 --------------------------------------------------
-■ デバッグモード（game.gd / GameState.gd）
+■ リリース安全境界
 --------------------------------------------------
-  F1キー: プレイヤー手牌デバッグパネルの表示/非表示
-  F2キー: NPC1（右家）手牌デバッグパネルの表示/非表示
-  F3キー: NPC2（上家）手牌デバッグパネルの表示/非表示
-  F4キー: 嶺上牌（8枚）デバッグパネルの表示/非表示
-  F5キー: NPC手牌の実牌表示/伏せ表示を切り替え
-  F12キー: 現在のゲーム描画を1920×1080のPNGとして
-            E:/FileHistory/狼天紅/3麻シミュレーション/スクリーンショット へ保存
-            タイトル・メニュー・ゲーム・牌譜の全画面で使用可能。ウィンドウ枠とマウスカーソルは含まない。
-  ゲーム画面の手牌左上にある F1〜F5 ボタンでも同じ操作が可能（初期は非表示・キー操作は常に有効）
-  同じキーを再押しするとパネルを閉じる
-
-  【手牌スロット構成（F1/F2/F3・計15スロット）】
-    0〜12  : 手牌13枚
-    13     : ツモ牌（プレイヤーが今引いている牌）
-    14     : 次順ツモ（1周後にプレイヤーが引く牌）
-    ※ F1対象時: パネルを開いた初期表示のみ、手牌スロット0〜12を牌ID順にソートする
-    ※ NPC対象時: スロット0〜N-1に全手牌配置（ツモ牌もスロットに含む）
-
-  【嶺上牌スロット構成（F4・計8スロット）】
-    ①〜⑧: 1回目〜8回目の嶺上ツモ牌
-    rinshan.pop_back() で引く順に対応（rinshan配列の末尾から順）
-    適用ボタンで GameState.debug_set_rinshan() を呼び出し
-
-  【パレット構成】
-    筒子行   : 1〜9筒（通常）
-    索子行   : 1〜9索（通常）
-    萬/字牌行: 1萬・9萬・東南西北白發中
-    特殊牌行 : 赤5筒・赤5索・金8筒・金8索・白ポッチ
-
-  【次順ツモの仕組み（プレイヤー0のみ）】
-    ツモ牌が指定されている場合: wall[2] に配置
-      （NPC南・NPC西が wall[0]・wall[1] を引いた後が自分の番）
-    ツモ牌がない場合: wall[0] に配置
-
-  【適用後】
-    プレイヤー0: _check_tsumo_auto() を呼び出し、テンパイ時に即リーチボタン有効化
-    NPC: _refresh_npc_areas() を呼び出し手牌表示を更新
-
-  【データ型】
-    スロット・パレットはすべて Dictionary 型
-    {"id": int, "is_red": bool, "is_gold": bool, "is_haku_pochi": bool}
+  製品版には手牌・次ツモ・嶺上牌を変更するデバッグ操作を含めない。
+  NPCの伏せ手牌を任意に公開する操作を含めない。
+  F12による開発者PC固有パスへのスクリーンショット保存機能を含めない。
+  流局時のテンパイ者手牌公開は通常ルール処理として維持する。
 
 --------------------------------------------------
 ■ SaveData 保存項目

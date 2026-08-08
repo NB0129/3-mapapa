@@ -1,6 +1,14 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 更新履歴
 ==================================================
+【2026/08/09】ストア再ビルド前の製品安全修正（game.gd / GameState.gd / project.godot / export_presets.cfg / README / 仕様書）
+  - リリース実行中も到達可能だったF1〜F4の手牌・次ツモ・嶺上牌変更機能とF5のNPC手牌公開機能を、UI・入力・状態変更処理ごと削除。
+  - 流局時にテンパイしたNPC手牌を公開する正規処理は維持し、共通関数名を製品用途に合わせて変更。
+  - F12の全画面スクリーンショット機能と、開発者PC固有のEドライブ保存先を製品から削除。
+  - iOSではタイトル画面のEscape／戻る入力からアプリ終了を要求しないよう変更。Android／Windowsの戻る終了動作は維持。
+  - iOS Build Numberを7、Android versionCodeを16へ更新。Marketing Version / versionNameは1.0.0を維持。
+  - Android署名済みAABとiOSアーカイブは、各プラットフォームの最終検証完了後に別途記録する。
+
 【2026/07/24】iOS公開名を変更（project.godot / App Store Connect / 仕様書）
   - App Storeの公開名とiOSホーム画面の表示名を「3人麻雀ぱぱ-雀荘体験シリーズ」に統一。
   - バンドルID `com.nb0129.mapapa3`、Marketing Version 1.0.0、Build Number 5は変更しない。
