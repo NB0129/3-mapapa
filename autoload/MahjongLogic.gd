@@ -952,7 +952,8 @@ func _best_decomp_yaku(decomps: Array, open_melds: Array, context: Dictionary, i
 		var melds: Array = decomp.melds
 
 		# 平和
-		if not is_open and _check_pinfu(decomp, context):
+		# 暗槓は門前を維持するが、槓子を含む和了は平和にならない。
+		if not is_open and _check_pinfu(decomp, context, open_melds):
 			extra.append({"name": "平和", "han": 1}); extra_han += 1
 
 		# 一盃口/二盃口
@@ -994,7 +995,9 @@ func _best_decomp_yaku(decomps: Array, open_melds: Array, context: Dictionary, i
 		if extra_han > best_han: best_han = extra_han; best = extra
 	return best
 
-func _check_pinfu(decomp: Dictionary, context: Dictionary) -> bool:
+func _check_pinfu(decomp: Dictionary, context: Dictionary, open_melds: Array) -> bool:
+	# 暗槓は is_open を true にしないため、ここで全種類の槓子を除外する。
+	if _count_kantsu(open_melds) > 0: return false
 	# 全メンツが順子
 	for meld: Array in decomp.melds:
 		if not is_meld_sequence(meld): return false

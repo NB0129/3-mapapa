@@ -1,6 +1,76 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 更新履歴
 ==================================================
+【2026/08/24】iOS Git handoffをexact clean commit基準へ統一（Git / preflight / version / portable test / docs）
+  - 旧dirty snapshot manifest基準を廃止し、handoffで指定したexact Git commitのclean checkoutを権威化。HEADだけでsourceを再現可能とし、outputs配下のmanifest等はignored・非commitの任意ローカルreceiptへ変更。
+  - Windows preflightをGit tracked source set、HEAD存在、working tree clean、runtime参照closure、release除外、version invariantの検査へ変更。絶対ローカルpath・Team値・資格情報は出力しない。
+  - project.godotのapplication/config/versionをexportと同じ1.0.2へ更新。
+  - Game Start R02テストからrepo外Windows絶対source path依存を除去。runtime WebP単体のbytes、SHA-256、dimensions、decoded RGBA SHA-256とruntime結線を採用receiptへ照合するMac可搬テストへ変更。
+
+【2026/08/24】タイトル画面のクレジット操作を小さいテキストへ変更（title.gd / 仕様書）
+  - 右下の menu_title_credits.webp のruntime結線を外し、26pxの「クレジット」へ置換。手描き風の暖色／白系二重線を維持し、その内側だけを落ち着いた青 #1D4468 で不透明に塗って視認性を上げる。旧画像assetファイルは削除せず保持。
+  - 旧画像ボタンの中心位置を保つ220×64pxのタップ領域と、既存のクレジット画面表示コールバック・内容・戻る動作を維持。
+
+【2026/08/24】iOS v1.0.2 / build 8 Windows source handoff準備（export preset / README_IOS / preflight / manifest / 仕様書）
+  - App Store Connect既存配信系の最高version 1.0 / build 7と、次回候補1.0.2 / build 8を分離。build 8は未使用で、Windows側ではexport・Archive・uploadを行わない。
+  - iOS Marketing Versionを1.0.2へ更新し、Build 8、bundle ID、Team、arm64、iPhone+iPad、Minimum iOS 14.0、capability/privacy設定を維持。
+  - iOS exclude_filterをAndroid releaseとexact一致させ、tests全48件とruntime未参照legacy候補12件を配布対象から除外。
+  - icon 1024×1024 / alpha0、runtime参照closure、native iOS plugin/framework0、dirty source manifest一致をWindows read-only preflightで検査する。
+  - 空のCamera/Microphone/Photo Library Purpose String exact3はWindowsではMAC_ACTION_REQUIREDとし、Xcode Archive前の削除・再確認を必須化。
+  - working treeは開始時点tracked変更9／untracked 120のdirty snapshotであり、Git HEADのみでは再現不能。commit・push・巨大archiveを作らず、実ファイルhash manifestをMac handoff基準にする。
+
+【2026/08/24】Android v1.0.2 / versionCode 18 source freeze準備（export preset / README / release検証 / 仕様書）
+  - 既存のversionCode 17は2026/08/19にGoogle Play productionの未公開ドラフトへ保存済みのため、現GUIを含む次候補をversionCode 18 / versionName 1.0.2へ分離。
+  - 2026/08/24のオーナー最終確認により、現runtime GUI、NPC背景4枚、北極熊前景、起家、Game Start、対局中の戻るを現状のまま採用。旧REJECTED_USE0等の検査記録は歴史証拠として保持する。
+  - Android release exportからtests全48件と未結線legacy候補12件をexact pathで除外。動的loadを含む現runtime必須資産は維持。
+  - Android exportは署名情報を持たないunsigned source exportのままとし、署名はrepo外のMAPAPA_ANDROID_UPLOAD_SIGNING_KEY_LOCATOR_V1を使う別工程へ分離。
+
+【2026/08/24】Game Start R02を採用し、和了リザルトの牌・打点区分・役一覧を再配置（menu.gd / game.gd / assets / tests / 仕様書）
+  - オーナー採用済みR02 PNGを無補修でlossless WebP化し、decoded RGBA byte equalityを検証して既存ゲームスタート操作へ結合。
+  - 和了リザルト最上段のプレイヤー名・風・ロン／ツモ文字を撤去し、和了手牌＋和了牌を左余白8pxで左詰め・枠内最大化。
+  - 打点区分画像を従来表示高の正確な2.5倍へ拡大し、役一覧をチップ表示と同じfont size 30、scrollbarなし、左列→右列の2列flowへ変更。列間は均等幅を廃止し、左列の実測最大文字幅＋16～24pxへ詰める。
+  - 役を初期非表示に戻し、左列上→下・右列上→下へ1件ずつ、従来SE exact1回＋0.2秒間隔で表示する演出を復元。
+  - 役flowをoverflow-onlyへ修正し、1～6件は52px stepの左1列上詰め、7～12件だけ左6＋右残り、13件以上は部分描画なしのfail-closedとした。
+  - メンツ選択のGame Startを第4列内404px幅（左右各24px）へ拡大し、採用画像1885:696の縦横比・列内包含・戻るボタン非重複を維持。
+  - 1920x1080での包含・非重複、全役表示、Game Start bind、点数帯mapping、次の局へ2倍、メンツ選択をheadlessテストで検証。
+
+【2026/08/24】メンツ選択の4列クリップとキャラクター配置を修正（menu.gd / tests / 仕様書）
+  - 4列を独立クリップ領域にし、2倍の白隈八美と3倍のNPCが隣列へ描画されないよう修正。元画像の切抜き・再圧縮は行わない。
+  - 透明キャンバスではなく実アルファ境界を使い、各キャラクターの可視上端を上げて列中央へ配置。
+
+【2026/08/23】リザルト打点区分 exact5 画像を採用（game.gd / assets / tests / 仕様書）
+  - 満貫・跳満・倍満・三倍満・役満を、採用済み透明RGBAから分割したlossless WebP exact5へ対応付け。
+  - 和了リザルトでは該当する画像を1枚だけ表示し、同じスロットの従来打点区分テキストだけを非表示化。得点計算・状態・コールバック・他の日本語表示は維持。
+  - mapping exact5、resource reachability、単一表示、代表ランドスケープでの包含・非重複をheadlessテストで検証。
+
+【2026/08/22】メンバー選択を4列へ再設計（menu.gd）
+  - プレイヤー、対戦相手2人、開始操作を横4列の縦ゾーンへ整理し、既存のキャラクター画像・NPC説明・開始／戻る動作を再利用。
+  - プレイヤーの「変更」で起家・南家・西家の参加者配置を時計回りに移動。空席／NPC座席情報を同時に更新するため、対局開始時の実際の風・親割当にも反映。
+  - 対戦相手の「NPC変更」は既存の候補循環を使って対象の相手だけを変更。未承認アセットは結合しない。
+
+【2026/08/22】リザルト・流局・中断確認の可読性を改善（game.gd）
+  - リザルトを和了者／ツモ・ロン・和了手牌、役、飜数・満貫等・点数、王牌・ドラ、チップ・点数移動、操作の6領域へ再構成。
+  - 流局を3人分のテンパイ／ノーテンと点数移動の横並びグリッドへ変更し、「卓上を見る」と「次の局へ」を大きく表示。
+  - 中断確認を拡大し、操作文言を「中断して戻る」「ゲームを続ける」へ変更。既存の遷移・キャンセル動作は維持。
+  - 将来の承認済み背景／ランクラベル用の非表示アセットスロットのみを用意し、未承認画像は統合しない。
+
+【2026/08/16】iPadユニバーサル対応を検証（project.godot / export_presets.cfg）
+  - iOSのiPhone+iPad対象設定を維持し、1920×1080のランドスケープ画面をアスペクト比保持で表示する設定を明示。
+  - iPadの余白をゲーム配色に合わせた濃緑色へ統一し、iPhoneの16:9表示・操作配置は変更しない。
+  - iOS versionNameを1.0.1、Build Numberを8へ更新。bundle ID `com.nb0129.mapapa3` は維持。
+
+【2026/08/16】Android提出準備（Pinfu暗槓修正 / API 36）
+  - Google Play現行versionCode 16を基準に、次回更新versionCodeを17、versionNameを1.0.1へ設定。
+  - F1〜F5およびF12の開発用機能を提出ソースから完全に撤去し、targetSdk 36 / minSdk 24を維持。
+
+【2026/08/16】Android target API 36 ローカル移行（export_presets.cfg）
+  - Android targetSdkを35から36へ更新。minSdk=24、versionName 1.0.0、versionCode 16、package `com.sanmapapa` は維持。
+  - Godot 4.6.3 / Android SDK Platform 36 環境でローカルのRelease AAB検証を実施。公開・アップロードは行わない。
+
+【2026/08/16】平和の暗槓判定を修正（MahjongLogic.gd / tests/test_pinfu_kan.gd）
+  - 暗槓は門前扱いを維持したまま、暗槓・大明槓・加槓を含む和了では平和を成立させないよう修正。
+  - 暗槓あり／槓なし／大明槓ありの両面待ち平和判定を回帰テストで確認。
+
 【2026/08/09】ストア再ビルド前の製品安全修正（game.gd / GameState.gd / project.godot / export_presets.cfg / README / 仕様書）
   - リリース実行中も到達可能だったF1〜F4の手牌・次ツモ・嶺上牌変更機能とF5のNPC手牌公開機能を、UI・入力・状態変更処理ごと削除。
   - 流局時にテンパイしたNPC手牌を公開する正規処理は維持し、共通関数名を製品用途に合わせて変更。
@@ -1468,3 +1538,57 @@
   - リザルト画面に「卓上を見る」ボタンを追加。
   - 押下時にリザルト画面を一時的に非表示にして、局終了時点の卓上を確認できるようにした。
   - 卓上確認中は右下に「戻る」ボタンを表示し、同じリザルト画面へ復帰できるようにした。
+
+■ 2026/08/22
+  ■ 採用済み結果パネル
+  - result / draw / home-exit 用の exact3 WebP を各対応画面の背面パネル層へ追加。
+  - 表示テキスト、得点、ボタン、既存の遷移・精算処理はコードネイティブのまま維持。
+
+  ■ メンツ選択 R02
+  - 左列の変更・起家をプレイヤー画像より前面の上段へ並べ、起家の表示を拡大。
+  - 選択画面の背景を不透明化し、背面の重複プレイヤー表示を解消。
+  - NPC 名・説明を拡大し、ゲームスタートを未採用アセットを参照しない丸角コードネイティブ枠へ変更。
+
+  ■ リザルト R02
+  - 採用済み result_panel のみを結果パネル面として使い、旧 Panel の背景枠が重ならないようにした。
+  - 和了手牌を上部木枠内へ収まる幅で拡大し、和了牌の間隔を維持。
+  - 王牌は従来の右寄せ順序・間隔・立直時のみ裏ドラを出す処理へ戻し、右側ゾーンへ配置。
+
+  ■ メンツ選択 R03 / 中断確認 R02
+  - メンツ選択中は旧左メニューのプレイヤー表示ノードを停止し、正規のプレイヤー表示だけを残した。
+  - 起家・変更は再表示と座席回転後も前景順を再適用し、眼鏡くま・くまぱぱは背景付きゲーム画像のまま上半身トリミングを調整。
+  - 中断確認は採用済み背景 WebP のみを面として使用し、旧 StyleBox 背景を解除。採用済み exact2 の中断／続行ボタン画像を既存の左右ボタン操作へ結合。
+
+■ 2026/08/23
+  ■ 日本語フォント欠落修正
+  - ルール表などコードネイティブ日本語が、実行環境のシステムフォント不在時に欠落グリフの16進ボックスへ置換される原因を、同梱フォント未設定として修正。
+  - Noto Sans JP Regular と、コード内記号用の Noto Sans Symbols 2 Regular をOFL 1.1ライセンス・取得元記録付きで追加。
+  - project-wide Theme の既定フォントへ結合し、メニュー版・対局版ルール表を含む全Controlへ共通適用。
+  - export presetへライセンス・provenance文書の明示includeを追加。
+
+  ■ メンツ選択・採用済み素材6件の結合
+  - 白隈八美の領域へ採用済みB背景を結合。
+  - 採用済みの「変更」「起家」「南家」「西家」「NPC変更」WebPを、既存の座席回転・NPC変更コールバックを維持して結合。
+  - 起家を180x102、南家・西家を150x64で表示し、座席回転後も現在の座席に追従。
+  - 未採用のNPC別背景は未結合のまま維持。
+  - Godot 4.6.3のimport/parseと TestMemberSelectRotation.tscn がPASS。
+
+  ■ 日本語フォント検証
+  - JapaneseFontRulesTest.tscn を実行し、同梱Noto Sans JP、明示記号フォールバック、システムフォールバック不使用、ルール表の日本語グリフと収まりがPASS。
+
+  ■ 点数帯 exact5 機械検証
+  - 満貫・跳満・倍満・三倍満・役満のexact5 WebPについて、状態対応、単一表示、重なり0、4種類のランドスケープ画面でクリッピング0を再確認。
+  - 2026/08/23 オーナーの見た目採用・runtime採用確定。
+
+■ 2026/08/24
+  ■ 鳴き対象ハイライト
+  - ロン・ポン・大明槓の対象となる最新の未取得河牌へ、白枠、アクション別リング、1.00～1.10倍の脈動を追加。
+  - owner / index / tile / variant の論理対応で古い同種牌や取得済み牌を除外し、同じ河の非対象牌だけを薄く暗転。
+  - ポン・大明槓に使える手牌へ色別リングを追加し、既存の入力・選択暗転とポンvariant選択を維持。
+  - 北抜きロン・槍槓など河以外の和了機会はhighlight0でfail closedとし、実行・skip・turn・局／結果／ホーム遷移の全経路へclearを追加。
+  - CallTargetHighlightTest、流局表示、結果パネル補正、次局ボタン寸法のheadless回帰テストがPASS。
+
+  ■ 設定画面のゲーム終了機能を削除
+  - 全プラットフォームの設定画面からゲーム終了ボタンを削除。
+  - 到達不能となる専用確認ポップアップ、コールバック、SceneTree終了経路を削除。
+  - 閉じるボタンを設定パネルの横方向中央へ配置し、音量設定、戻る操作、対局中の中断確認は維持。

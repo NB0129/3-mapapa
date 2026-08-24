@@ -8,6 +8,34 @@ const RIGHT_W := 640.0
 const SLIDE_SEC := 0.55
 const BACK_INPUT_DEBOUNCE_MSEC := 250
 const SEATS := ["bottom", "right", "top"]
+const MEMBER_SELECT_ASSET_ROOT := "res://assets/ui/member_select_owner_adopted_r02/"
+const MEMBER_BG_YATSUMI := MEMBER_SELECT_ASSET_ROOT + "yatsumi_background_b.webp"
+const MEMBER_BG_NPC_BY_ID := {
+	"kuma_def": MEMBER_SELECT_ASSET_ROOT + "npc_background_kuma_papa.webp",
+	"kuma_hiyake": MEMBER_SELECT_ASSET_ROOT + "npc_background_kuma_hiyake.webp",
+	"kuma_hokkyoku": MEMBER_SELECT_ASSET_ROOT + "npc_background_kuma_hokkyoku.webp",
+	"kuma_megane": MEMBER_SELECT_ASSET_ROOT + "npc_background_kuma_megane.webp",
+}
+# Existing game cutouts remain authoritative. The owner accepted the current
+# polar-bear foreground in context on 2026-08-24; keep this exact runtime tuple.
+const MEMBER_NPC_FOREGROUND_BY_ID := {
+	"kuma_def": "res://chara/kuma_def.webp",
+	"kuma_hiyake": "res://chara/kuma_hiyake.webp",
+	"kuma_hokkyoku": MEMBER_SELECT_ASSET_ROOT + "npc_foreground_kuma_hokkyoku_review.webp",
+	"kuma_megane": "res://chara/kuma_megane.webp",
+}
+const MEMBER_BUTTON_CHANGE := MEMBER_SELECT_ASSET_ROOT + "change.webp"
+const MEMBER_BUTTON_NPC_CHANGE := MEMBER_SELECT_ASSET_ROOT + "npc_change.webp"
+const MEMBER_SEAT_KITA := MEMBER_SELECT_ASSET_ROOT + "kita_r03_owner_adopted_as_is.webp"
+const MEMBER_SEAT_SOUTH := MEMBER_SELECT_ASSET_ROOT + "south.webp"
+const MEMBER_SEAT_WEST := MEMBER_SELECT_ASSET_ROOT + "west.webp"
+const MEMBER_GAME_START := "res://assets/ui/game_start_owner_adopted_r02/game_start_r02_owner_adopted_as_is.webp"
+const MEMBER_GAME_START_HORIZONTAL_MARGIN := 24.0
+const MEMBER_GAME_START_USED_ASPECT := 1885.0 / 696.0
+# Display-only crop for the owner-accepted polar foreground; source pixels remain untouched.
+const MEMBER_POLAR_BUST_REGION := Rect2i(500, 0, 700, 750)
+const MEMBER_PORTRAIT_VISIBLE_TOP := 180.0
+
 const NPC_DESCRIPTIONS := {
 	"kuma_black": "くまぱぱの中に生まれた別の人格\nが具現化したくま",
 	"kuma_def": "普通の白くま",
@@ -31,6 +59,8 @@ var _selected_seat: String = "bottom"
 var _slot_nodes: Dictionary = {}
 var _role_labels: Dictionary = {}
 var _intro_panel: Panel
+var _player_zone_nodes: Dictionary = {}
+var _opponent_zone_nodes: Array = []
 var _candidate_seat: String = ""
 var _candidate_npc: String = ""
 var _rules_popup: Panel
@@ -38,7 +68,6 @@ var _rules_body_label: Label
 var _rules_scroll: ScrollContainer
 var _rules_tab_buttons: Array = []
 var _settings_popup: Panel
-var _exit_confirm_popup: Panel
 var _bgm_slider: HSlider
 var _se_slider: HSlider
 var _last_back_input_msec: int = -BACK_INPUT_DEBOUNCE_MSEC
@@ -69,9 +98,7 @@ func _on_system_back_requested() -> void:
 
 
 func _handle_back_navigation() -> void:
-	if _exit_confirm_popup != null and _exit_confirm_popup.visible:
-		_on_exit_confirm_no_pressed()
-	elif _settings_popup != null and _settings_popup.visible:
+	if _settings_popup != null and _settings_popup.visible:
 		_settings_popup.visible = false
 	elif _rules_popup != null and _rules_popup.visible:
 		_rules_popup.visible = false
@@ -138,10 +165,6 @@ func _build_ui() -> void:
 	_settings_popup.z_index = 55
 	_settings_popup.visible = false
 	add_child(_settings_popup)
-	_exit_confirm_popup = _build_exit_confirm_popup()
-	_exit_confirm_popup.z_index = 60
-	_exit_confirm_popup.visible = false
-	add_child(_exit_confirm_popup)
 
 func _build_character_panel() -> Panel:
 	var panel := _make_panel(Color(0.02, 0.12, 0.28, 0.34), Rect2(0, 0, LEFT_W, 1080))
@@ -251,14 +274,22 @@ func _show_member_select() -> void:
 	if _select_panel == null:
 		_select_panel = _build_member_select_panel()
 		_select_panel.position = Vector2(SCREEN_SIZE.x, 0)
-		_select_panel.z_index = 2
+		_select_panel.z_index = 20
 		add_child(_select_panel)
+	# The legacy left-menu portrait is a distinct node with a global z-index.
+	# It is disabled while member select is shown, rather than hidden behind a
+	# new opaque surface, so only the intended player illustration is rendered.
+	if _left_panel != null:
+		_left_panel.visible = false
+	_enforce_player_member_foreground()
 	var tween := create_tween().set_parallel(true)
 	tween.tween_property(_stats_panel, "position", Vector2(-MID_W, 0), SLIDE_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_start_panel, "position", Vector2(-RIGHT_W, 0), SLIDE_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_select_panel, "position", Vector2.ZERO, SLIDE_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 func _show_main_menu() -> void:
+	if _left_panel != null:
+		_left_panel.visible = true
 	_candidate_seat = ""
 	_candidate_npc = ""
 	var tween := create_tween().set_parallel(true)
@@ -270,117 +301,334 @@ func _show_main_menu() -> void:
 func _build_member_select_panel() -> Control:
 	var root := Control.new()
 	root.size = SCREEN_SIZE
-	var bg_panel := _make_panel(Color(0.03, 0.05, 0.06, 0.12), Rect2(LEFT_W, 0, MID_W + RIGHT_W, 1080))
+	root.name = "MemberSelectFourColumnAssetSlot"
+	var bg_panel := _make_panel(Color(0.025, 0.045, 0.06, 0.98), Rect2(0, 0, SCREEN_SIZE.x, SCREEN_SIZE.y))
 	root.add_child(bg_panel)
-
-	var table := TextureRect.new()
-	table.texture = _make_used_rect_texture("res://assets/bg/bg_takujou.webp")
-	table.position = Vector2(LEFT_W + 10, 250)
-	table.size = Vector2(760, 520)
-	table.scale = Vector2(0.63, 0.63)
-	table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	table.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(table)
-
-	_role_labels.clear()
-	_role_labels["player"] = _make_player_role_label(Vector2(435, 350))
-	_role_labels["top"] = _make_role_label(Vector2(680, 250))
-	_role_labels["right"] = _make_side_role_label(Vector2(887, 350))
-	_role_labels["bottom"] = _make_role_label(Vector2(680, 553))
-	for key in _role_labels.keys():
-		root.add_child(_role_labels[key].box)
-
-	_slot_nodes.clear()
-	_add_seat_slot(root, "top", Vector2(600, 20))
-	_add_seat_slot(root, "right", Vector2(957, 325))
-	_add_seat_slot(root, "bottom", Vector2(600, 623))
-
-	_intro_panel = _make_panel(Color(0.09, 0.09, 0.13, 0.92), Rect2(1432, 40, 468, 731))
-	_intro_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_intro_panel)
-
-	var btn_start := _make_image_button("res://assets/ui/menu_buttons/menu_btn_game_start.webp", Vector2(540, 176))
-	btn_start.position = Vector2(SCREEN_SIZE.x - btn_start.size.x - 40, 850)
+	# Unapproved visual art is intentionally not bound. These four code-native
+	# zones are stable slots for a later, separately authorized skin pass.
+	_player_zone_nodes = _add_player_member_zone(root, Vector2(32, 38), Vector2(440, 1004))
+	_opponent_zone_nodes.clear()
+	_opponent_zone_nodes.append(_add_opponent_member_zone(root, Vector2(500, 38), Vector2(440, 1004), 0))
+	_opponent_zone_nodes.append(_add_opponent_member_zone(root, Vector2(968, 38), Vector2(440, 1004), 1))
+	var start_zone := _make_member_zone(Vector2(1436, 38), Vector2(452, 1004), "MemberStartZoneAssetSlot")
+	root.add_child(start_zone)
+	# Restore the ornate legacy member-select button documented by the live spec.
+	# Behavior remains on the same callback; only the existing artwork changes.
+	var game_start_width: float = start_zone.size.x - MEMBER_GAME_START_HORIZONTAL_MARGIN * 2.0
+	var game_start_size := Vector2(game_start_width, game_start_width / MEMBER_GAME_START_USED_ASPECT)
+	var btn_start := _make_image_button(MEMBER_GAME_START, game_start_size)
+	btn_start.name = "GameStartExistingRuntimeImage"
+	btn_start.position = Vector2(MEMBER_GAME_START_HORIZONTAL_MARGIN, 365)
 	btn_start.pressed.connect(_on_match_start_pressed)
-	root.add_child(btn_start)
+	start_zone.add_child(btn_start)
 
 	var btn_back := _make_image_button("res://assets/ui/menu_buttons/menu_btn_back.webp", Vector2(220, 100))
-	btn_back.position = Vector2(LEFT_W + 28, 940)
+	btn_back.name = "MemberSelectBackButton"
+	btn_back.position = Vector2(116, 528)
 	btn_back.pressed.connect(_show_main_menu)
-	root.add_child(btn_back)
+	start_zone.add_child(btn_back)
 
 	_refresh_member_select()
 	return root
 
-func _add_seat_slot(root: Control, seat: String, pos: Vector2) -> void:
-	var slot_size := Vector2(340, 230)
+
+func _enforce_player_member_foreground() -> void:
+	if _player_zone_nodes.is_empty():
+		return
+	var panel: Panel = _player_zone_nodes.panel
+	var img: TextureRect = _player_zone_nodes.img
+	var role_art: TextureRect = _player_zone_nodes.role_art
+	var rotate: Button = _player_zone_nodes.rotate
+	img.z_index = 10
+	role_art.z_index = 30
+	rotate.z_index = 30
+	panel.move_child(img, 0)
+	panel.move_child(role_art, -1)
+	panel.move_child(rotate, -1)
+func _make_member_zone(pos: Vector2, zone_size: Vector2, slot_name: String) -> Panel:
 	var panel := Panel.new()
 	panel.position = pos
-	panel.size = slot_size
-	panel.gui_input.connect(func(ev: InputEvent) -> void:
-		if _is_primary_press(ev):
-			_selected_seat = seat
-			_candidate_seat = ""
-			_candidate_npc = ""
-			_refresh_member_select()
-	)
+	panel.size = zone_size
+	panel.name = slot_name
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var background_slot := TextureRect.new()
+	background_slot.name = "MemberZoneBackground"
+	background_slot.size = zone_size
+	background_slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background_slot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	background_slot.z_index = 0
+	background_slot.set_meta("asset_binding_pending", true)
+	background_slot.set_meta("asset_path", "")
+	panel.clip_contents = true
+	panel.add_child(background_slot)
+	panel.set_meta("asset_binding_pending", true)
+	return panel
+func _add_player_member_zone(root: Control, pos: Vector2, zone_size: Vector2) -> Dictionary:
+	var panel := _make_member_zone(pos, zone_size, "MemberPlayerZoneAssetSlot")
 	root.add_child(panel)
-
-	var dash := _make_dashed_border(slot_size, Color(0.80, 0.84, 0.88, 0.8))
-	dash.visible = false
-	panel.add_child(dash)
-
+	var background: TextureRect = panel.get_node("MemberZoneBackground")
+	background.texture = load(MEMBER_BG_YATSUMI)
+	background.set_meta("asset_binding_pending", false)
+	panel.set_meta("asset_binding_pending", false)
+	var role := _make_label("", Vector2(228, 30), 40, Color(0.94, 0.96, 1.0))
+	role.name = "SeatRoleState"
+	role.size = Vector2(180, 72)
+	role.visible = false
+	panel.add_child(role)
+	var role_art := _make_member_art_texture("SeatRoleArtwork")
+	panel.add_child(role_art)
+	var rotate := _make_image_button(MEMBER_BUTTON_CHANGE, Vector2(176, 100))
+	rotate.name = "PlayerChangeImageButton"
+	rotate.position = Vector2(28, 20)
+	rotate.z_index = 30
+	rotate.pressed.connect(_rotate_player_starting_seat)
+	panel.add_child(rotate)
 	var img := TextureRect.new()
-	img.position = Vector2(18, 12)
-	img.size = Vector2(304, 160)
+	img.name = "PlayerFullTextureDoubleScale"
+	# Full original 1408x768 texture at exact 2.0x render scale; no Atlas crop.
+	img.position = Vector2(-1149, 124)
+	img.size = Vector2(1408, 768)
+	img.scale = Vector2(2.0, 2.0)
+	img.texture = load("res://chara/hatimi.webp")
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	img.z_index = 10
 	panel.add_child(img)
-
-	var name_lbl := _make_label("", Vector2(16, 132), 30)
-	name_lbl.position = Vector2(18, 178)
-	name_lbl.size = Vector2(200, 34)
-	panel.add_child(name_lbl)
-
-	var btn := _make_button("変更", Color(0.22, 0.34, 0.56), Vector2(96, 42), 20)
-	btn.position = Vector2(230, 176)
-	btn.pressed.connect(func(): _change_seat_npc(seat))
-	panel.add_child(btn)
-	_slot_nodes[seat] = {"panel": panel, "img": img, "label": name_lbl, "button": btn, "dash": dash}
-
+	_place_member_portrait_by_visible_alpha(img, zone_size)
+	var backing := ColorRect.new()
+	backing.position = Vector2(22, 748)
+	backing.size = Vector2(396, 216)
+	backing.color = Color(0.01, 0.018, 0.04, 0.64)
+	backing.z_index = 20
+	panel.add_child(backing)
+	var name_label := _make_label("白隈八美", Vector2(34, 758), 38, Color(1.0, 0.93, 0.70))
+	name_label.size = Vector2(372, 50)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.z_index = 30
+	panel.add_child(name_label)
+	var description := _make_label("プレイヤー。3人麻雀ぱぱへ遊びに来た女の子。", Vector2(34, 814), 26, Color(0.94, 0.96, 1.0))
+	description.size = Vector2(372, 126)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	description.z_index = 30
+	panel.add_child(description)
+	return {"panel": panel, "background": background, "role": role, "role_art": role_art, "rotate": rotate, "img": img, "name": name_label, "description": description, "backing": backing}
+func _add_opponent_member_zone(root: Control, pos: Vector2, zone_size: Vector2, zone_index: int) -> Dictionary:
+	var panel := _make_member_zone(pos, zone_size, "MemberOpponent%dZoneAssetSlot" % zone_index)
+	root.add_child(panel)
+	var background: TextureRect = panel.get_node("MemberZoneBackground")
+	var change := _make_image_button(MEMBER_BUTTON_NPC_CHANGE, Vector2(264, 111))
+	change.name = "NpcChangeImageButton%d" % zone_index
+	change.position = Vector2(8, 28)
+	change.z_index = 30
+	change.pressed.connect(_change_displayed_opponent.bind(zone_index))
+	panel.add_child(change)
+	var role := _make_label("", Vector2(210, 26), 40, Color(0.94, 0.96, 1.0))
+	role.name = "SeatRoleState"
+	role.size = Vector2(190, 76)
+	role.visible = false
+	panel.add_child(role)
+	var role_art := _make_member_art_texture("SeatRoleArtwork")
+	panel.add_child(role_art)
+	var img := TextureRect.new()
+	img.name = "NpcBustUp"
+	img.position = Vector2(-356, 128)
+	img.size = Vector2(384, 376)
+	img.scale = Vector2(3.0, 3.0)
+	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	img.z_index = 10
+	img.set_meta("asset_binding_pending", true)
+	panel.add_child(img)
+	var backing := ColorRect.new()
+	backing.position = Vector2(22, 650)
+	backing.size = Vector2(396, 314)
+	backing.color = Color(0.01, 0.018, 0.04, 0.64)
+	backing.z_index = 20
+	panel.add_child(backing)
+	var name_label := _make_label("", Vector2(34, 664), 38, Color(1.0, 0.93, 0.70))
+	name_label.size = Vector2(372, 52)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.z_index = 30
+	panel.add_child(name_label)
+	var description := _make_label("", Vector2(38, 730), 27, Color(0.93, 0.96, 1.0))
+	description.size = Vector2(364, 210)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	description.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	description.z_index = 30
+	panel.add_child(description)
+	return {"panel": panel, "background": background, "button": change, "role": role, "role_art": role_art, "img": img, "name": name_label, "description": description, "backing": backing, "seat": ""}
 func _refresh_member_select() -> void:
-	for seat in SEATS:
-		var nodes: Dictionary = _slot_nodes.get(seat, {})
-		if nodes.is_empty():
-			continue
-		var panel: Panel = nodes.panel
+	if _player_zone_nodes.is_empty():
+		return
+	_set_member_seat_art(_player_zone_nodes, _player_wind_for_empty_seat(_empty_seat))
+	var opponents := _opponent_seats_in_display_order()
+	for i in range(_opponent_zone_nodes.size()):
+		var nodes: Dictionary = _opponent_zone_nodes[i]
+		var seat: String = str(opponents[i])
+		nodes["seat"] = seat
+		_opponent_zone_nodes[i] = nodes
+		var npc_id := str(_seat_npcs.get(seat, ""))
+		var role: Label = nodes.role
+		_set_member_seat_art(nodes, _wind_for_seat(seat, _empty_seat))
+		_set_member_npc_background(nodes, npc_id)
 		var img: TextureRect = nodes.img
-		var label: Label = nodes.label
-		var dash: Control = nodes.dash
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.08, 0.09, 0.11, 0.82)
-		style.border_color = Color(0.95, 0.85, 0.32) if seat == _selected_seat else Color(0.55, 0.62, 0.68)
-		style.set_border_width_all(3)
-		style.set_corner_radius_all(6)
-		if _seat_npcs.get(seat, "") == "":
-			style.bg_color = Color(0, 0, 0, 0.18)
-			style.set_border_width_all(0)
-			dash.visible = true
-			img.texture = null
-			label.text = "空席"
-			label.add_theme_color_override("font_color", Color(0.62, 0.64, 0.68))
-		else:
-			dash.visible = false
-			var npc_id := str(_seat_npcs[seat])
-			img.texture = load(SaveData.get_npc_path_menu(npc_id))
-			label.text = SaveData.get_npc_name(npc_id)
-			label.add_theme_color_override("font_color", Color(0.95, 0.95, 0.9))
-		panel.add_theme_stylebox_override("panel", style)
-	_refresh_role_labels()
-	_update_intro()
+		_set_member_npc_gameplay_portrait(img, npc_id, nodes.panel.size)
+		var name_label: Label = nodes.name
+		name_label.text = SaveData.get_npc_name(npc_id) if npc_id != "" else ""
+		var description: Label = nodes.description
+		description.text = _get_npc_description(npc_id)
+	_enforce_player_member_foreground()
 
+func _set_member_npc_background(nodes: Dictionary, npc_id: String) -> void:
+	var background: TextureRect = nodes.background
+	var asset_path: String = str(MEMBER_BG_NPC_BY_ID.get(npc_id, ""))
+	background.texture = load(asset_path) if asset_path != "" else null
+	background.set_meta("asset_path", asset_path)
+	background.set_meta("asset_binding_pending", background.texture == null)
+	var panel: Panel = nodes.panel
+	panel.set_meta("asset_binding_pending", background.texture == null)
+
+func _set_member_npc_gameplay_portrait(img: TextureRect, npc_id: String, zone_size: Vector2) -> void:
+	var asset_path: String = str(MEMBER_NPC_FOREGROUND_BY_ID.get(npc_id, ""))
+	if asset_path == "":
+		img.texture = null
+	elif npc_id == "kuma_hokkyoku":
+		img.texture = _make_region_texture(asset_path, MEMBER_POLAR_BUST_REGION)
+	else:
+		img.texture = _make_used_rect_texture(asset_path)
+	img.set_meta("npc_identity", npc_id)
+	img.set_meta("asset_path", asset_path)
+	img.set_meta("asset_binding_pending", asset_path == "" or img.texture == null)
+	_place_member_portrait_by_visible_alpha(img, zone_size)
+
+func _place_member_portrait_by_visible_alpha(img: TextureRect, zone_size: Vector2) -> void:
+	if img.texture == null:
+		return
+	var image: Image = img.texture.get_image()
+	if image == null or image.is_empty():
+		return
+	var texture_size := Vector2(image.get_size())
+	var used_rect := image.get_used_rect()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0 or used_rect.size == Vector2i.ZERO:
+		return
+	var fit_scale := minf(img.size.x / texture_size.x, img.size.y / texture_size.y)
+	var fitted_size := texture_size * fit_scale
+	var fitted_offset := (img.size - fitted_size) * 0.5
+	var visible_top_left := fitted_offset + Vector2(used_rect.position) * fit_scale
+	var visible_size := Vector2(used_rect.size) * fit_scale
+	var visible_center_x := visible_top_left.x + visible_size.x * 0.5
+	img.position = Vector2(
+		zone_size.x * 0.5 - visible_center_x * img.scale.x,
+		MEMBER_PORTRAIT_VISIBLE_TOP - visible_top_left.y * img.scale.y
+	)
+	img.set_meta("visible_alpha_rect", Rect2(
+		img.position + visible_top_left * img.scale,
+		visible_size * img.scale
+	))
+
+func _set_member_seat_art(nodes: Dictionary, wind: int) -> void:
+	var role: Label = nodes.role
+	role.text = _seat_label_for_wind(wind)
+	role.visible = false
+	var role_art: TextureRect = nodes.role_art
+	var art_path := _member_seat_art_path(wind)
+	role_art.texture = _make_used_rect_texture(art_path) if art_path != "" else null
+	role_art.visible = role_art.texture != null
+	var panel: Panel = nodes.panel
+	var is_player := nodes.has("rotate")
+	if is_player:
+		if wind == MahjongLogic.EAST:
+			role_art.size = Vector2(360, 130)
+			role_art.position = Vector2(40, 20)
+		else:
+			role_art.size = Vector2(150, 64)
+			role_art.position = Vector2(145, 20)
+		var rotate: Button = nodes.rotate
+		rotate.position = Vector2((panel.size.x - rotate.size.x) * 0.5, role_art.position.y + role_art.size.y + 14)
+	else:
+		var change: Button = nodes.button
+		if wind == MahjongLogic.EAST:
+			role_art.size = Vector2(360, 130)
+			role_art.position = Vector2(40, 152)
+		else:
+			role_art.size = Vector2(150, 64)
+			role_art.position = Vector2(282, 51)
+
+func _member_seat_art_path(wind: int) -> String:
+	match wind:
+		MahjongLogic.EAST: return MEMBER_SEAT_KITA
+		MahjongLogic.SOUTH: return MEMBER_SEAT_SOUTH
+		MahjongLogic.WEST: return MEMBER_SEAT_WEST
+		_: return ""
+
+func _make_member_art_texture(node_name: String) -> TextureRect:
+	var art := TextureRect.new()
+	art.name = node_name
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.z_index = 30
+	return art
+func _change_displayed_opponent(zone_index: int) -> void:
+	if zone_index < 0 or zone_index >= _opponent_zone_nodes.size():
+		return
+	var seat: String = str(_opponent_zone_nodes[zone_index].seat)
+	# Reuse the existing candidate cycle, then commit only this opponent.
+	_selected_seat = seat
+	_candidate_seat = seat
+	_candidate_npc = ""
+	_cycle_candidate(1)
+	_confirm_candidate()
+
+func _next_seat_clockwise(seat: String) -> String:
+	var idx := SEATS.find(seat)
+	if idx < 0:
+		return SEATS[0]
+	return SEATS[(idx + 1) % SEATS.size()]
+
+func _rotate_player_starting_seat() -> void:
+	# Move all three participants together. The blank is the player position, so
+	# this updates the saved physical assignment consumed by GameState.start_match,
+	# rather than merely rotating the labels shown in the menu.
+	var rotated: Dictionary = {}
+	for seat in SEATS:
+		rotated[_next_seat_clockwise(seat)] = _seat_npcs.get(seat, "")
+	_seat_npcs = rotated
+	_empty_seat = _next_seat_clockwise(_empty_seat)
+	_refresh_member_select()
+
+func _opponent_seats_in_display_order() -> Array:
+	var result: Array = []
+	for seat in SEATS:
+		if seat != _empty_seat:
+			result.append(seat)
+	return result
+
+func _player_wind_for_empty_seat(empty_seat: String) -> int:
+	match empty_seat:
+		"bottom": return MahjongLogic.WEST
+		"right": return MahjongLogic.SOUTH
+		_: return MahjongLogic.EAST
+
+func _wind_for_seat(seat: String, empty_seat: String) -> int:
+	var wind_map := {"bottom": MahjongLogic.SOUTH, "right": MahjongLogic.WEST, "top": MahjongLogic.NORTH}
+	match empty_seat:
+		"bottom": wind_map = {"bottom": MahjongLogic.NORTH, "right": MahjongLogic.EAST, "top": MahjongLogic.SOUTH}
+		"right": wind_map = {"bottom": MahjongLogic.WEST, "right": MahjongLogic.NORTH, "top": MahjongLogic.EAST}
+	return int(wind_map.get(seat, MahjongLogic.EAST))
+
+func _seat_label_for_wind(wind: int) -> String:
+	match wind:
+		MahjongLogic.EAST: return "起家"
+		MahjongLogic.SOUTH: return "南家"
+		MahjongLogic.WEST: return "西家"
+		_: return ""
 func _make_dashed_border(size: Vector2, color: Color) -> Control:
 	var root := Control.new()
 	root.position = Vector2.ZERO
@@ -687,33 +935,11 @@ func _build_settings_popup() -> Panel:
 	_se_slider.value_changed.connect(_on_se_slider_changed)
 	panel.add_child(_se_slider)
 
-	# Windows上のGodotでも --preview-ios-settings を付ければ、iOS用レイアウトを確認できる。
-	var is_ios := OS.get_name() == "iOS" or (
-		OS.is_debug_build() and OS.get_cmdline_user_args().has("--preview-ios-settings")
-	)
-	if not is_ios:
-		var exit_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_exit.webp", Vector2(320, 138))
-		exit_btn.position = Vector2(260, 390)
-		exit_btn.pressed.connect(_on_exit_game_pressed)
-		panel.add_child(exit_btn)
-
+	# Application lifecycle is intentionally not controlled from this panel.
 	var close_btn := _make_image_button("res://assets/ui/menu_buttons/menu_settings_close.webp", Vector2(250, 124))
-	close_btn.position = Vector2(500 if is_ios else 600, 397)
+	close_btn.position = Vector2(305, 397)
 	close_btn.pressed.connect(func(): panel.visible = false)
 	panel.add_child(close_btn)
-	return panel
-
-func _build_exit_confirm_popup() -> Panel:
-	var panel := _make_panel(Color(0.05, 0.04, 0.06, 0.98), Rect2(660, 350, 600, 300))
-	panel.add_child(_make_label("ゲームを終了しますか？", Vector2(74, 54), 34, Color(1.0, 0.92, 0.72)))
-	var yes_btn := _make_button("はい", Color(0.58, 0.14, 0.16), Vector2(180, 66), 28)
-	yes_btn.position = Vector2(105, 178)
-	yes_btn.pressed.connect(_on_exit_confirm_yes_pressed)
-	panel.add_child(yes_btn)
-	var no_btn := _make_button("いいえ", Color(0.20, 0.32, 0.48), Vector2(180, 66), 28)
-	no_btn.position = Vector2(315, 178)
-	no_btn.pressed.connect(_on_exit_confirm_no_pressed)
-	panel.add_child(no_btn)
 	return panel
 
 func _on_settings_pressed() -> void:
@@ -732,17 +958,6 @@ func _on_se_slider_changed(value: float) -> void:
 	SaveData.se_volume = value
 	AudioManager.set_se_volume(value)
 	SaveData.save_data()
-
-func _on_exit_game_pressed() -> void:
-	_exit_confirm_popup.visible = true
-
-func _on_exit_confirm_yes_pressed() -> void:
-	SaveData.save_data()
-	_exit_confirm_popup.visible = false
-	get_tree().quit()
-
-func _on_exit_confirm_no_pressed() -> void:
-	_exit_confirm_popup.visible = false
 
 func _make_panel(color: Color, rect: Rect2) -> Panel:
 	var p := Panel.new()
@@ -895,4 +1110,13 @@ func _make_used_rect_texture(path: String) -> Texture2D:
 	var atlas := AtlasTexture.new()
 	atlas.atlas = base
 	atlas.region = Rect2(Vector2(used_rect.position), Vector2(used_rect.size))
+	return atlas
+
+func _make_region_texture(path: String, region: Rect2i) -> Texture2D:
+	var base: Texture2D = load(path)
+	if base == null:
+		return null
+	var atlas := AtlasTexture.new()
+	atlas.atlas = base
+	atlas.region = Rect2(Vector2(region.position), Vector2(region.size))
 	return atlas

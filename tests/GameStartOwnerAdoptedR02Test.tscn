@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/game_start_owner_adopted_r02_test.gd" id="1"]
+
+[node name="GameStartOwnerAdoptedR02Test" type="Node" node_paths=PackedStringArray()]
+script = ExtResource("1")

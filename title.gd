@@ -2,6 +2,9 @@ extends Control
 
 const PRIVACY_POLICY_URL := "https://rotenkogames.com/privacy"
 const BACK_INPUT_DEBOUNCE_MSEC := 250
+const TITLE_CREDITS_TEXT := "クレジット"
+const TITLE_CREDITS_RECT := Rect2(1490, 903, 220, 64)
+const TITLE_CREDITS_FONT_SIZE := 26
 
 var credits_popup: Control
 var _last_back_input_msec: int = -BACK_INPUT_DEBOUNCE_MSEC
@@ -69,9 +72,7 @@ func _build_ui() -> void:
 	start_button.pressed.connect(func(): get_tree().change_scene_to_file("res://Menu.tscn"))
 	add_child(start_button)
 
-	var credits_button := _make_image_button(
-		"res://assets/ui/menu_buttons/menu_title_credits.webp", Rect2(1350, 840, 500, 190)
-	)
+	var credits_button := _make_title_credits_button()
 	credits_button.pressed.connect(_show_credits_popup)
 	add_child(credits_button)
 
@@ -96,6 +97,58 @@ func _make_image_button(texture_path: String, rect: Rect2) -> TextureButton:
 		button.position = rect.position
 	)
 	return button
+
+
+func _make_title_credits_button() -> Button:
+	var button := Button.new()
+	button.name = "CreditsTextButton"
+	button.text = TITLE_CREDITS_TEXT
+	button.position = TITLE_CREDITS_RECT.position
+	button.size = TITLE_CREDITS_RECT.size
+	button.focus_mode = Control.FOCUS_NONE
+	button.flat = true
+	button.add_theme_font_size_override("font_size", TITLE_CREDITS_FONT_SIZE)
+	button.add_theme_color_override("font_color", Color("f4ead0"))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color("d8ccb0"))
+	button.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.03, 0.80))
+	button.add_theme_constant_override("outline_size", 3)
+	_add_hand_drawn_credit_frame(button)
+	return button
+
+
+func _add_hand_drawn_credit_frame(button: Button) -> void:
+	var fill := Polygon2D.new()
+	fill.name = "CreditsFrameFill"
+	fill.color = Color("1d4468")
+	fill.polygon = PackedVector2Array([
+		Vector2(12, 11), Vector2(207, 10),
+		Vector2(209, 53), Vector2(12, 54),
+	])
+	fill.show_behind_parent = true
+	button.add_child(fill)
+
+	var outer := Line2D.new()
+	outer.name = "CreditsFrameOuter"
+	outer.width = 1.5
+	outer.default_color = Color(0.96, 0.88, 0.72, 0.78)
+	outer.antialiased = true
+	outer.points = PackedVector2Array([
+		Vector2(10, 9), Vector2(210, 8), Vector2(211, 55),
+		Vector2(9, 56), Vector2(10, 9),
+	])
+	button.add_child(outer)
+
+	var inner := Line2D.new()
+	inner.name = "CreditsFrameInner"
+	inner.width = 1.0
+	inner.default_color = Color(1.0, 0.96, 0.86, 0.42)
+	inner.antialiased = true
+	inner.points = PackedVector2Array([
+		Vector2(12, 11), Vector2(207, 10), Vector2(209, 53),
+		Vector2(12, 54), Vector2(12, 11),
+	])
+	button.add_child(inner)
 
 
 func _build_credits_popup() -> Control:

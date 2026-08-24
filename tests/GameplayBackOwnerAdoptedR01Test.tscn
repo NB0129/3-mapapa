@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/gameplay_back_owner_adopted_r01_test.gd" id="1"]
+
+[node name="GameplayBackOwnerAdoptedR01Test" type="Node"]
+script = ExtResource("1")

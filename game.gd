@@ -52,6 +52,11 @@ var _haimen_texture: Texture2D
 
 var _tile_buttons: Array = []
 var _tile_texture_cache: Dictionary = {}
+var _river_tile_nodes: Dictionary = {}
+var _latest_river_discard_source: Dictionary = {}
+var _call_target_focus: Dictionary = {}
+var _call_target_pulse_tween: Tween = null
+var _call_target_last_clear_reason: String = ""
 var _selected_idx: int = -1
 var _riichi_mode: bool = false
 var _riichi_is_open: bool = false
@@ -121,8 +126,86 @@ const ACTION_IMAGE_BUTTON_SIZE := Vector2(390, 200)
 const WIN_ACTION_IMAGE_BUTTON_SIZE := Vector2(200, 200)
 const RIICHI_ACTION_IMAGE_BUTTON_SIZE := Vector2(390, 200)
 const SCREEN_SIZE := Vector2(1920, 1080)
-const DRAW_RESULT_PANEL_RECT := Rect2(530, 280, 860, 520)
+const UI_FONT_TITLE := 42
+const UI_FONT_BODY := 30
+const UI_FONT_SECONDARY := 24
+const UI_FONT_BUTTON := 29
+const CALL_TARGET_PULSE_MIN := 1.0
+const CALL_TARGET_PULSE_MAX := 1.10
+const CALL_TARGET_SAME_RIVER_DIM_ALPHA := 0.18
+const CALL_TARGET_ACTION_COLORS := {
+	"ron": Color(0.96, 0.22, 0.88, 1.0),
+	"pon": Color(0.10, 0.78, 1.0, 1.0),
+	"kan": Color(1.0, 0.68, 0.10, 1.0),
+}
+const PANEL_EXACT3_ART_PATHS := {
+	"ResultBackgroundArtworkSlot": "res://assets/ui/panel_exact3/result_panel.webp",
+	"DrawResultBackgroundArtworkSlot": "res://assets/ui/panel_exact3/draw_result_panel.webp",
+	"HomeExitBackgroundArtworkSlot": "res://assets/ui/panel_exact3/home_exit_panel.webp",
+}
+const HOME_EXIT_BUTTON_ART_PATHS := {
+	"interrupt_return": "res://assets/ui/home_exit_buttons_exact2/interrupt_return.webp",
+	"continue_game": "res://assets/ui/home_exit_buttons_exact2/continue_game.webp",
+}
+const RESULT_BUTTON_ART_PATHS := {
+	"next_hand": "res://assets/ui/result_buttons_exact2/next_hand.webp",
+	"view_table": "res://assets/ui/result_buttons_exact2/view_table.webp",
+}
+const GAMEPLAY_BACK_ART_PATH := "res://assets/ui/gameplay_back_owner_adopted_r01/gameplay_back_button_owner_adopted_r01.webp"
+const SCORE_TIER_STATE_BY_TEXT := {
+	"満貫": "mangan",
+	"跳満": "haneman",
+	"倍満": "baiman",
+	"三倍満": "sanbaiman",
+	"役満": "yakuman",
+}
+const SCORE_TIER_TEXTURES := {
+	"mangan": preload("res://assets/ui/score_tier_exact5/mangan.webp"),
+	"haneman": preload("res://assets/ui/score_tier_exact5/haneman.webp"),
+	"baiman": preload("res://assets/ui/score_tier_exact5/baiman.webp"),
+	"sanbaiman": preload("res://assets/ui/score_tier_exact5/sanbaiman.webp"),
+	"yakuman": preload("res://assets/ui/score_tier_exact5/yakuman.webp"),
+}
+const DRAW_RESULT_PANEL_RECT := Rect2(350, 160, 1220, 760)
+# Decoded draw_result_panel.webp is 934x669. Its straight inner gold frame is
+# x=44..47 / 886..890 and y=108..110 / 611..613. KEEP_ASPECT_COVERED at
+# 1220x760 uses scale 1220/934 and crops 56.9px vertically, so this rectangle
+# stays safely inside the rendered blue field on every edge.
+const DRAW_RESULT_INNER_RECT := Rect2(64, 90, 1092, 648)
+const DRAW_RESULT_TITLE_RECT := Rect2(160, 90, 900, 70)
+const DRAW_RESULT_TITLE_FONT_SIZE := 40
+const DRAW_RESULT_SUMMARY_RECT := Rect2(100, 168, 1020, 52)
+const DRAW_RESULT_CARD_ORIGIN := Vector2(76, 230)
+const DRAW_RESULT_CARD_SIZE := Vector2(344, 312)
+const DRAW_RESULT_CARD_GAP := 18.0
+const DRAW_RESULT_FOOTER_RECT := Rect2(100, 558, 1020, 44)
 const RESULT_PANEL_RECT := Rect2(530, 20, 1370, 1040)
+# Result panel source geometry: these coordinates snap to the decoded asset's
+# inner gold frame and baked wood/blue boundary after covered presentation.
+const RESULT_INNER_RECT := Rect2(24, 286, 1298, 638)
+const RESULT_TOP_RECT := Rect2(24, 104, 1298, 178)
+const RESULT_MIDDLE_LEFT_RECT := Rect2(24, 286, 441, 364)
+const RESULT_MIDDLE_CENTER_RECT := Rect2(465, 286, 364, 364)
+const RESULT_MIDDLE_RIGHT_RECT := Rect2(829, 286, 493, 364)
+const RESULT_BOTTOM_LEFT_RECT := Rect2(24, 650, 468, 274)
+const RESULT_BOTTOM_RIGHT_RECT := Rect2(492, 650, 830, 274)
+const RESULT_HAND_INNER_RECT := Rect2(32, 110, 1282, 166)
+const RESULT_HAND_TILE_ASPECT := 1.36
+const RESULT_HAND_TILE_GAP := 2.0
+const RESULT_WINNING_TILE_GAP := 18.0
+const RESULT_YAKU_CONTENT_RECT := Rect2(42, 337, 405, 312)
+const RESULT_YAKU_FONT_SIZE := 30
+const RESULT_CHIP_FONT_SIZE := 30
+const RESULT_YAKU_COLUMN_GAP_TARGET := 24.0
+const RESULT_YAKU_COLUMN_GAP_MIN := 16.0
+const RESULT_YAKU_ROW_HEIGHT := 52.0
+const RESULT_YAKU_MAX_ROWS_PER_COLUMN := 6
+const RESULT_YAKU_MAX_ITEMS := 12
+const RESULT_YAKU_SE_PATH := "wav/yakuhyouji.wav"
+const RESULT_YAKU_SE_VOLUME := 1.5
+const RESULT_SCORE_TIER_BASE_HEIGHT := 82.0
+const RESULT_SCORE_TIER_SCALE := 2.5
+const RESULT_SCORE_TIER_RECT := Rect2(465, 380, 364, 205)
 const RESULT_STEP_DELAY := 0.2
 const NPC_HAND_TEXTURE_PATHS := {
 	"kami": [
@@ -242,6 +325,19 @@ func _build_ui() -> void:
 	_bg.color = Color(0.08, 0.28, 0.12)
 	_bg.z_index = -30
 	add_child(_bg)
+
+	# Owner-adopted scenery A is an opaque rear layer only. Keep the existing
+	# table texture, its geometry, and all foreground game controls untouched.
+	var scenery_tex := TextureRect.new()
+	scenery_tex.name = "BehindTableSceneryA"
+	scenery_tex.position = Vector2.ZERO
+	scenery_tex.size = SCREEN_SIZE
+	scenery_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scenery_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	scenery_tex.texture = load("res://assets/bg/behind_table_scenery_a_dark_wood_parlor.png")
+	scenery_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scenery_tex.z_index = -29
+	add_child(scenery_tex)
 
 	var bg_tex := TextureRect.new()
 	bg_tex.position = Vector2(-288, -202)
@@ -584,12 +680,16 @@ func _build_ui() -> void:
 	_msg_panel.add_child(_haku_pochi_img)
 
 	_msg_ok = _make_button("次の局へ", Color(0.15, 0.45, 0.75))
+	_msg_ok.name = "ResultPrimaryButtonAssetSlot"
+	_configure_result_action_button(_msg_ok, true)
 	_msg_ok.position = Vector2(350, 460)
 	_msg_ok.custom_minimum_size = Vector2(160, 50)
 	_msg_ok.pressed.connect(_on_msg_ok_pressed)
 	_msg_panel.add_child(_msg_ok)
 
 	_btn_table_view = _make_button("卓上を見る", Color(0.28, 0.34, 0.44))
+	_btn_table_view.name = "ResultSecondaryButtonAssetSlot"
+	_configure_result_action_button(_btn_table_view, false)
 	_btn_table_view.position = Vector2(350, 390)
 	_btn_table_view.custom_minimum_size = Vector2(160, 50)
 	_btn_table_view.pressed.connect(_on_table_view_pressed)
@@ -597,9 +697,10 @@ func _build_ui() -> void:
 	_msg_panel.add_child(_btn_table_view)
 
 	_btn_result_back = _make_button("戻る", Color(0.20, 0.32, 0.48))
-	_btn_result_back.position = Vector2(1700, 990)
-	_btn_result_back.custom_minimum_size = Vector2(160, 58)
+	_btn_result_back.position = Vector2(1096, 766)
+	_btn_result_back.custom_minimum_size = Vector2(800, 290)
 	_btn_result_back.size = _btn_result_back.custom_minimum_size
+	_bind_gameplay_back_art(_btn_result_back)
 	_btn_result_back.z_index = 90
 	_btn_result_back.pressed.connect(_on_result_back_pressed)
 	_btn_result_back.visible = false
@@ -717,6 +818,7 @@ func _connect_signals() -> void:
 # シグナルハンドラ
 # ============================================================
 func _on_game_started() -> void:
+	_clear_call_target_highlight("hand_start")
 	_update_round_bgm()
 	# 鳴きOFFはその局だけ有効。次局はデフォルトのONへ戻す。
 	if not SaveData.naki_enabled:
@@ -808,6 +910,7 @@ func _next_track_from_playlist(playlist: Array, index_property: String) -> Dicti
 	return track
 
 func _on_turn_started(player_idx: int) -> void:
+	_clear_call_target_highlight("next_turn")
 	_hide_assist()
 	if player_idx == 0:
 		_refresh_hand()
@@ -850,7 +953,9 @@ func _refresh_player_draw_actions() -> void:
 		_set_assist_toggle_visible(_can_show_assist_toggle())
 	_refresh_auto_assist()
 
-func _on_tile_discarded(_player_idx: int, _tile: Dictionary) -> void:
+func _on_tile_discarded(player_idx: int, tile: Dictionary) -> void:
+	_clear_call_target_highlight("new_discard")
+	_capture_latest_river_discard_source(player_idx, tile)
 	_player_drew = false
 	_riichi_kan_ready = false
 	_riichi_tsumogiri_timer_pending = false
@@ -871,6 +976,7 @@ func _on_tile_discarded(_player_idx: int, _tile: Dictionary) -> void:
 	_hide_assist()
 
 func _on_tsumo_declared(_player_idx: int, _result: Dictionary) -> void:
+	_clear_call_target_highlight("execute_tsumo")
 	_riichi_tsumogiri_timer_pending = false
 	if _player_idx == 0:
 		_play_chara_voice("mao_siropo" if _result.has("haku_pochi_best_tile") else "mao_tumo")
@@ -884,10 +990,17 @@ func _on_ron_opportunity(_winner_idx: int, loser_idx: int, tile: Dictionary) -> 
 	_status_label.text = discarder_name + " が " + tile_name + " を捨てました"
 	var can_pon: bool = SaveData.naki_enabled and GameState.action_pon_from >= 0
 	var can_minkan: bool = SaveData.naki_enabled and GameState.action_minkan_possible
+	var actions: Array = ["ron"]
+	if can_pon:
+		actions.append("pon")
+	if can_minkan:
+		actions.append("kan")
+	_activate_call_target_highlight(loser_idx, tile, actions)
 	_set_action_buttons_state(false, false, true, true, false, can_pon, false, can_minkan)
 
 func _on_pon_opportunity(_player_idx: int, from_idx: int, tile: Dictionary) -> void:
 	if not SaveData.naki_enabled:
+		_clear_call_target_highlight("naki_disabled")
 		call_deferred("_skip_naki_opportunity")
 		return
 	var tile_name := MahjongLogic.get_tile_name(tile)
@@ -896,6 +1009,10 @@ func _on_pon_opportunity(_player_idx: int, from_idx: int, tile: Dictionary) -> v
 	var can_minkan: bool = GameState.action_minkan_possible
 	var suffix: String = "　ポン可" + ("・大明槓可" if can_minkan else "")
 	_status_label.text = discarder_name + " が " + tile_name + " を捨てました" + suffix
+	var actions: Array = ["pon"]
+	if can_minkan:
+		actions.append("kan")
+	_activate_call_target_highlight(from_idx, tile, actions)
 	_set_action_buttons_state(false, false, false, true, false, true, false, can_minkan)
 
 func _on_riichi_declared(player_idx: int) -> void:
@@ -1154,6 +1271,7 @@ func _on_ankan_done(player_idx: int) -> void:
 		_refresh_npc_areas()
 
 func _on_minkan_done(player_idx: int) -> void:
+	_clear_call_target_highlight("execute_minkan_done")
 	# 大明槓後：嶺上ツモでプレイヤーターンに移行
 	_refresh_info()
 	_wanpai_consume()  # 槓で嶺上牌消費
@@ -1182,6 +1300,7 @@ func _on_kakan_done(player_idx: int) -> void:
 		_refresh_npc_areas()
 
 func _on_naki_done(player_idx: int) -> void:
+	_clear_call_target_highlight("execute_pon_done")
 	if player_idx == 0:
 		_refresh_hand()
 		_assist_cached_dead_tiles = _build_assist_dead_tiles()
@@ -1197,6 +1316,7 @@ func _on_naki_done(player_idx: int) -> void:
 		_refresh_npc_areas()
 
 func _on_game_ended(result: Dictionary) -> void:
+	_clear_call_target_highlight("result")
 	_hide_assist()
 	_set_action_buttons_state(false, false, false, false, false, false, false, false)
 	_refresh_all()
@@ -1227,6 +1347,7 @@ func _on_tile_button_pressed(idx: int) -> void:
 		if idx in _pon_selectable:
 			_pon_select_mode = false
 			_pon_selectable.clear()
+			_clear_call_target_highlight("execute_pon_choice")
 			_play_chara_voice("mao_pon")
 			GameState.player_pon(idx)
 			_set_action_buttons_state(false, false, false, false, false, false, false, false)
@@ -1299,6 +1420,7 @@ func _on_tsumo_pressed() -> void:
 func _on_ron_pressed() -> void:
 	if _riichi_cutin_running:
 		return
+	_clear_call_target_highlight("execute_ron")
 	_show_player_hand_as_touhai = true
 	_refresh_hand()
 	_play_chara_voice("mao_ron")
@@ -1396,6 +1518,7 @@ func _on_pon_pressed() -> void:
 		_refresh_hand()
 		_set_action_buttons_state(false, false, false, true, false, false, false, false)
 		return
+	_clear_call_target_highlight("execute_pon")
 	_play_chara_voice("mao_pon")
 	GameState.player_pon()
 	_set_action_buttons_state(false, false, false, false, false, false, false, false)
@@ -1422,6 +1545,7 @@ func _on_kan_pressed() -> void:
 	_btn_skip.tooltip_text = "キャンセル"
 	# ACTION_WAIT中に大明槓可なら大明槓、次に加槓、それ以外は暗槓
 	if GameState.phase == GameState.Phase.ACTION_WAIT and GameState.action_minkan_possible:
+		_clear_call_target_highlight("execute_minkan")
 		GameState.player_minkan()
 	elif GameState.can_player_kakan():
 		GameState.player_kakan()
@@ -1441,6 +1565,8 @@ func _on_skip_pressed() -> void:
 	_pon_selectable.clear()
 	_kan_select_mode = false
 	_kan_selectable.clear()
+	_clear_call_target_highlight("skip_cancel")
+	_refresh_hand()
 	if _riichi_kan_ready:
 		_riichi_kan_ready = false
 		_btn_skip.tooltip_text = "キャンセル"
@@ -1459,6 +1585,7 @@ func _skip_naki_opportunity() -> void:
 		return
 	if GameState.action_is_ron:
 		return
+	_clear_call_target_highlight("skip_auto")
 	GameState.player_skip()
 	_set_action_buttons_state(false, false, false, false, false, false, false, false)
 
@@ -1480,6 +1607,7 @@ func _on_msg_ok_pressed() -> void:
 	_msg_panel.visible = false
 	_btn_result_back.visible = false
 	_btn_table_view.visible = false
+	_clear_call_target_highlight("next_hand")
 	GameState.advance_game()
 
 func _on_table_view_pressed() -> void:
@@ -1493,6 +1621,9 @@ func _on_result_back_pressed() -> void:
 func _set_result_display_visible(visible: bool) -> void:
 	_win_overlay.visible = visible
 	_msg_panel.visible = visible
+	# The original wall belongs to the live-table view.  The result has its own
+	# preserved renderer in the right result zone, so never show both at once.
+	_wanpai_box.visible = not visible
 	for node in _result_dynamic_nodes:
 		if is_instance_valid(node) and node is CanvasItem:
 			(node as CanvasItem).visible = visible
@@ -1502,6 +1633,310 @@ func _set_result_display_visible(visible: bool) -> void:
 # ============================================================
 func _tile_variant_key(tile: Dictionary) -> String:
 	return str(tile.get("is_red", false)) + ":" + str(tile.get("is_gold", false)) + ":" + str(tile.get("is_haku_pochi", false))
+
+func _capture_latest_river_discard_source(owner_idx: int, tile: Dictionary) -> void:
+	_latest_river_discard_source.clear()
+	if owner_idx < 0 or owner_idx >= GameState.players.size():
+		return
+	var river: Array = GameState.players[owner_idx].get("discards", [])
+	if river.is_empty():
+		return
+	var discard_index: int = river.size() - 1
+	var tail: Dictionary = river[discard_index]
+	if tail.get("is_taken", false) or not _call_target_tiles_match(tail, tile):
+		return
+	_latest_river_discard_source = {
+		"source": "river",
+		"owner_idx": owner_idx,
+		"discard_index": discard_index,
+		"river_size": river.size(),
+		"tile_id": int(tail.get("id", -1)),
+		"tile_variant": _tile_variant_key(tail),
+		"is_riichi_tile": bool(tail.get("is_riichi_tile", false)),
+	}
+
+
+func _call_target_tiles_match(left: Dictionary, right: Dictionary) -> bool:
+	if left.is_empty() or right.is_empty():
+		return false
+	return (
+		int(left.get("id", -1)) == int(right.get("id", -2))
+		and _tile_variant_key(left) == _tile_variant_key(right)
+	)
+
+
+func _is_river_focus_valid(focus: Dictionary, signal_tile: Dictionary = {}) -> bool:
+	if focus.is_empty() or str(focus.get("source", "")) != "river":
+		return false
+	var owner_idx: int = int(focus.get("owner_idx", -1))
+	if owner_idx < 0 or owner_idx >= GameState.players.size():
+		return false
+	var river: Array = GameState.players[owner_idx].get("discards", [])
+	var discard_index: int = int(focus.get("discard_index", -1))
+	if river.is_empty() or discard_index != river.size() - 1:
+		return false
+	if int(focus.get("river_size", -1)) != river.size():
+		return false
+	var tail: Dictionary = river[discard_index]
+	if tail.get("is_taken", false):
+		return false
+	if int(tail.get("id", -1)) != int(focus.get("tile_id", -2)):
+		return false
+	if _tile_variant_key(tail) != str(focus.get("tile_variant", "")):
+		return false
+	if not signal_tile.is_empty() and not _call_target_tiles_match(tail, signal_tile):
+		return false
+	if GameState.last_discard_player != owner_idx:
+		return false
+	if not _call_target_tiles_match(tail, GameState.last_discarded_tile):
+		return false
+	return true
+
+
+func _activate_call_target_highlight(owner_idx: int, tile: Dictionary, actions: Array) -> void:
+	_clear_call_target_visuals()
+	_call_target_focus.clear()
+	if (
+		int(_latest_river_discard_source.get("owner_idx", -1)) != owner_idx
+		or not _is_river_focus_valid(_latest_river_discard_source, tile)
+	):
+		_latest_river_discard_source.clear()
+		return
+	var requested: Dictionary = {}
+	for action in actions:
+		requested[str(action)] = true
+	var ordered_actions: Array = []
+	for action: String in ["ron", "pon", "kan"]:
+		if requested.has(action):
+			ordered_actions.append(action)
+	if ordered_actions.is_empty():
+		return
+	_call_target_focus = _latest_river_discard_source.duplicate(true)
+	_call_target_focus["actions"] = ordered_actions
+	_refresh_call_target_visuals()
+
+
+func _clear_call_target_highlight(reason: String) -> void:
+	_call_target_last_clear_reason = reason
+	_call_target_focus.clear()
+	_latest_river_discard_source.clear()
+	_clear_call_target_visuals()
+
+
+func _clear_call_target_visuals() -> void:
+	_stop_call_target_pulse()
+	for node in _river_tile_nodes.values():
+		if not is_instance_valid(node) or not node is Control:
+			continue
+		var control := node as Control
+		control.scale = Vector2.ONE
+		control.remove_meta("call_target_active")
+		control.remove_meta("call_target_actions")
+		control.remove_meta("call_pulse_min")
+		control.remove_meta("call_pulse_max")
+		_remove_call_target_decoration_children(control)
+	for node in _tile_buttons:
+		if not is_instance_valid(node) or not node is Control:
+			continue
+		var control := node as Control
+		control.remove_meta("call_hand_candidate_actions")
+		_remove_call_target_decoration_children(control)
+
+
+func _remove_call_target_decoration_children(parent: Control) -> void:
+	for child: Node in parent.get_children():
+		if not bool(child.get_meta("call_target_decoration", false)):
+			continue
+		parent.remove_child(child)
+		child.queue_free()
+
+
+func _stop_call_target_pulse() -> void:
+	if _call_target_pulse_tween != null:
+		_call_target_pulse_tween.kill()
+		_call_target_pulse_tween = null
+
+
+func _refresh_call_target_visuals() -> void:
+	if _call_target_focus.is_empty():
+		return
+	if not _is_river_focus_valid(_call_target_focus):
+		_clear_call_target_highlight("stale_focus")
+		return
+	_apply_call_target_river_visuals(int(_call_target_focus.owner_idx))
+	_apply_call_target_hand_visuals()
+
+
+func _river_tile_key(owner_idx: int, discard_index: int) -> String:
+	return "%d:%d" % [owner_idx, discard_index]
+
+
+func _forget_river_tile_nodes(owner_idx: int) -> void:
+	if int(_call_target_focus.get("owner_idx", -1)) == owner_idx:
+		_stop_call_target_pulse()
+	for key in _river_tile_nodes.keys():
+		var node: Variant = _river_tile_nodes[key]
+		if not is_instance_valid(node) or int((node as Node).get_meta("river_owner_idx", -1)) == owner_idx:
+			_river_tile_nodes.erase(key)
+
+
+func _apply_call_target_river_visuals(owner_idx: int) -> void:
+	if _call_target_focus.is_empty() or int(_call_target_focus.get("owner_idx", -1)) != owner_idx:
+		return
+	if not _is_river_focus_valid(_call_target_focus):
+		_clear_call_target_highlight("stale_focus")
+		return
+	_stop_call_target_pulse()
+	var target_index: int = int(_call_target_focus.discard_index)
+	var target_key := _river_tile_key(owner_idx, target_index)
+	var target := _river_tile_nodes.get(target_key) as Control
+	if target == null or not is_instance_valid(target):
+		return
+	for node in _river_tile_nodes.values():
+		if not is_instance_valid(node) or not node is Control:
+			continue
+		var river_tile := node as Control
+		if int(river_tile.get_meta("river_owner_idx", -1)) != owner_idx:
+			continue
+		river_tile.scale = Vector2.ONE
+		_remove_call_target_decoration_children(river_tile)
+		if int(river_tile.get_meta("river_discard_index", -1)) != target_index:
+			_add_call_target_same_river_dim(river_tile)
+	_add_call_target_ring(target, "CallTargetCommonCue", Color.WHITE, 1.0, 5, "common")
+	var ring_index := 0
+	var actions: Array = _call_target_focus.get("actions", [])
+	for action: String in ["ron", "pon", "kan"]:
+		if action not in actions:
+			continue
+		_add_call_target_ring(
+			target,
+			"CallTargetActionRing_%s" % action,
+			CALL_TARGET_ACTION_COLORS[action],
+			7.0 + ring_index * 5.0,
+			3,
+			action
+		)
+		ring_index += 1
+	target.set_meta("call_target_active", true)
+	target.set_meta("call_target_actions", actions.duplicate())
+	_start_call_target_pulse(target)
+
+
+func _add_call_target_same_river_dim(tile_node: Control) -> void:
+	var dim := ColorRect.new()
+	dim.name = "CallTargetSameRiverDim"
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.0, 0.0, 0.0, CALL_TARGET_SAME_RIVER_DIM_ALPHA)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.z_index = 30
+	dim.set_meta("call_target_decoration", true)
+	dim.set_meta("call_cue", "same_river_dim")
+	tile_node.add_child(dim)
+
+
+func _add_call_target_ring(
+		parent: Control, node_name: String, color: Color,
+		offset_px: float, border_width: int, cue: String) -> void:
+	var ring := Panel.new()
+	ring.name = node_name
+	ring.position = Vector2(-offset_px, -offset_px)
+	ring.size = parent.size + Vector2.ONE * offset_px * 2.0
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.z_index = 50 + int(offset_px)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color.TRANSPARENT
+	style.border_color = color
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(5 + int(offset_px))
+	ring.add_theme_stylebox_override("panel", style)
+	ring.set_meta("call_target_decoration", true)
+	ring.set_meta("call_cue", cue)
+	ring.set_meta("call_color", color)
+	ring.set_meta("border_width", border_width)
+	parent.add_child(ring)
+
+
+func _start_call_target_pulse(target: Control) -> void:
+	target.pivot_offset = target.size * 0.5
+	target.scale = Vector2.ONE * CALL_TARGET_PULSE_MIN
+	target.set_meta("call_pulse_min", CALL_TARGET_PULSE_MIN)
+	target.set_meta("call_pulse_max", CALL_TARGET_PULSE_MAX)
+	if not is_inside_tree():
+		return
+	_call_target_pulse_tween = create_tween().set_loops()
+	_call_target_pulse_tween.tween_property(
+		target, "scale", Vector2.ONE * CALL_TARGET_PULSE_MAX, 0.45
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_call_target_pulse_tween.tween_property(
+		target, "scale", Vector2.ONE * CALL_TARGET_PULSE_MIN, 0.45
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _matching_call_target_hand_indices() -> Array:
+	var result: Array = []
+	if _call_target_focus.is_empty() or int(_call_target_focus.get("owner_idx", -1)) == 0:
+		return result
+	var tile_id: int = int(_call_target_focus.get("tile_id", -1))
+	var hand: Array = GameState.players[0].get("hand", [])
+	for i in range(hand.size()):
+		if int(hand[i].get("id", -2)) == tile_id:
+			result.append(i)
+	return result
+
+
+func _call_target_hand_actions(orig_idx: int, tile: Dictionary) -> Array:
+	var result: Array = []
+	if (
+		_call_target_focus.is_empty()
+		or int(tile.get("id", -1)) != int(_call_target_focus.get("tile_id", -2))
+	):
+		return result
+	var matching_indices := _matching_call_target_hand_indices()
+	if orig_idx not in matching_indices:
+		return result
+	var actions: Array = _call_target_focus.get("actions", [])
+	if "pon" in actions and matching_indices.size() >= 2:
+		result.append("pon")
+	if "kan" in actions and matching_indices.size() == 3:
+		result.append("kan")
+	return result
+
+
+func _apply_call_target_hand_visuals() -> void:
+	for node in _tile_buttons:
+		if not is_instance_valid(node) or not node is Control:
+			continue
+		var container := node as Control
+		_remove_call_target_decoration_children(container)
+		container.remove_meta("call_hand_candidate_actions")
+		if _call_target_focus.is_empty():
+			continue
+		var orig_idx: int = int(container.get_meta("hand_index", -1))
+		var hand: Array = GameState.players[0].get("hand", [])
+		if orig_idx < 0 or orig_idx >= hand.size():
+			continue
+		_add_call_target_hand_candidate_cues(container, orig_idx, hand[orig_idx])
+
+
+func _add_call_target_hand_candidate_cues(container: Control, orig_idx: int, tile: Dictionary) -> void:
+	var actions := _call_target_hand_actions(orig_idx, tile)
+	if actions.is_empty():
+		return
+	var ring_index := 0
+	for action: String in ["pon", "kan"]:
+		if action not in actions:
+			continue
+		_add_call_target_ring(
+			container,
+			"CallHandCandidateRing_%s" % action,
+			CALL_TARGET_ACTION_COLORS[action],
+			2.0 + ring_index * 5.0,
+			5,
+			action
+		)
+		ring_index += 1
+	container.set_meta("call_hand_candidate_actions", actions.duplicate())
+
 
 func _get_pon_selectable_indices() -> Array:
 	var result: Array = []
@@ -1885,6 +2320,9 @@ func _refresh_hand() -> void:
 		container.position = Vector2(x_pos, 0 if is_selected else RAISE_H)
 		container.size = Vector2(TILE_W, TILE_H)
 		container.mouse_filter = Control.MOUSE_FILTER_STOP
+		container.set_meta("hand_index", orig_idx)
+		container.set_meta("hand_tile_id", int(tile.get("id", -1)))
+		container.set_meta("hand_tile_variant", _tile_variant_key(tile))
 
 		var style: StyleBox = StyleBoxEmpty.new()
 		if is_selected:
@@ -1926,6 +2364,7 @@ func _refresh_hand() -> void:
 				forbidden_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				container.add_child(forbidden_overlay)
 
+		_add_call_target_hand_candidate_cues(container, orig_idx, tile)
 		var captured_orig := orig_idx
 		container.gui_input.connect(func(event: InputEvent) -> void:
 			if _is_primary_press(event):
@@ -2042,19 +2481,19 @@ func _refresh_npc_areas() -> void:
 	var upper: Dictionary = GameState.players[UPPER_IDX]
 	_fill_npc_hand_box(_upper_hand_box, upper, "toi", 617, 76)
 	# 上家捨て牌: プレイヤー視点では下段開始、上家視点では上段開始
-	_fill_discard_box(_upper_discard_box, upper.discards, 44, 61, 6, 180.0, false, true, true, 2)
+	_fill_discard_box(_upper_discard_box, upper.discards, UPPER_IDX, 44, 61, 6, 180.0, false, true, true, 2)
 	_fill_meld_box(_upper_meld_box, upper.naki, UPPER_IDX, 180.0, 48, 66)
 	_fill_nukita_box(_upper_nukita_box, upper.nukita, 180.0, 44, 60)
 
 	var right: Dictionary = GameState.players[RIGHT_IDX]
 	_fill_npc_hand_box(_right_hand_box, right, "toi", 180, 540, 90.0)
 	# 右家: 右家視点で左から右（プレイヤー視点では下から上）へ並べる
-	_fill_discard_box(_right_discard_box, right.discards, 44, 61, 6, -90.0, true, false, false, 0, true)
+	_fill_discard_box(_right_discard_box, right.discards, RIGHT_IDX, 44, 61, 6, -90.0, true, false, false, 0, true)
 	_fill_meld_box(_right_meld_box, right.naki, RIGHT_IDX, 90.0, 48, 66)
 	_fill_nukita_box(_right_nukita_box, right.nukita, 90.0, 44, 60)
 
 func _refresh_discard_area() -> void:
-	_fill_discard_box(_player_discard_box, GameState.players[0].discards, 44, 61, 6)
+	_fill_discard_box(_player_discard_box, GameState.players[0].discards, 0, 44, 61, 6)
 	var p0: Dictionary = GameState.players[0]
 	# 鳴き + 抜き北 を右アンカーで表示（新しいものが左）
 	_fill_meld_box(_player_meld_box, p0.naki, 0, 0.0, 102, 141)
@@ -2435,7 +2874,8 @@ func _refresh_wanpai_dora(show_ura_for_winner: int = -1) -> void:
 # 捨て牌ボックスを牌画像で埋める
 # vertical_first: 縦方向に max_per_stripe 枚並べてから横折り返し（右家用）
 # bottom_up:      行の順序を逆にして、固定行数があれば下段から開始する（上家用）
-func _fill_discard_box(box: Control, discards: Array, tile_w: int, tile_h: int, max_per_stripe: int, rotation_deg: float = 0.0, vertical_first: bool = false, bottom_up: bool = false, reverse_x: bool = false, fixed_stripes: int = 0, reverse_y: bool = false) -> void:
+func _fill_discard_box(box: Control, discards: Array, owner_idx: int, tile_w: int, tile_h: int, max_per_stripe: int, rotation_deg: float = 0.0, vertical_first: bool = false, bottom_up: bool = false, reverse_x: bool = false, fixed_stripes: int = 0, reverse_y: bool = false) -> void:
+	_forget_river_tile_nodes(owner_idx)
 	for child in box.get_children():
 		box.remove_child(child)
 		child.queue_free()
@@ -2462,14 +2902,22 @@ func _fill_discard_box(box: Control, discards: Array, tile_w: int, tile_h: int, 
 		axis_sign = -1.0 if reverse_y else 1.0
 	else:
 		axis_sign = -1.0 if reverse_x else 1.0
-	for tile: Dictionary in discards:
+	for discard_index in range(discards.size()):
+		var tile: Dictionary = discards[discard_index]
 		var tex_rect := TextureRect.new()
+		tex_rect.name = "RiverDiscard_%d_%d" % [owner_idx, discard_index]
 		tex_rect.size = Vector2(tile_w, tile_h)
 		tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex_rect.texture = _get_tile_texture(tile)
 		tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tex_rect.pivot_offset = Vector2(tile_w / 2.0, tile_h / 2.0)
+		tex_rect.set_meta("river_owner_idx", owner_idx)
+		tex_rect.set_meta("river_discard_index", discard_index)
+		tex_rect.set_meta("river_tile_id", int(tile.get("id", -1)))
+		tex_rect.set_meta("river_tile_variant", _tile_variant_key(tile))
+		tex_rect.set_meta("river_is_taken", bool(tile.get("is_taken", false)))
+		tex_rect.set_meta("river_is_riichi_tile", bool(tile.get("is_riichi_tile", false)))
 		var deg := rotation_deg
 		var is_riichi_tile: bool = tile.get("is_riichi_tile", false)
 		if is_riichi_tile:
@@ -2494,6 +2942,7 @@ func _fill_discard_box(box: Control, discards: Array, tile_w: int, tile_h: int, 
 			pos.x += axis_sign * (line_extra + riichi_center_offset)
 		tex_rect.position = pos
 		box.add_child(tex_rect)
+		_river_tile_nodes[_river_tile_key(owner_idx, discard_index)] = tex_rect
 		if tile.get("is_taken", false):
 			var mask := ColorRect.new()
 			mask.position = Vector2.ZERO
@@ -2517,6 +2966,7 @@ func _fill_discard_box(box: Control, discards: Array, tile_w: int, tile_h: int, 
 				col = 0
 				row += 1
 				line_extra = 0.0
+	_apply_call_target_river_visuals(owner_idx)
 
 func _discards_text(discards: Array, vertical: bool = false) -> String:
 	var parts: Array = []
@@ -2556,17 +3006,25 @@ func _show_result_sequence(result: Dictionary, play_call_animation: bool = true)
 		await _reveal_draw_tenpai_hands(result)
 		_clear_result_dynamic_nodes()
 		_set_msg_panel_rect(DRAW_RESULT_PANEL_RECT)
-		_msg_label.position = Vector2(30, 30)
-		_msg_label.size = Vector2(620, 420)
-		_msg_label.visible = true
-		_msg_ok.position = Vector2(350, 460)
-		_msg_ok.custom_minimum_size = Vector2(160, 50)
+		_set_msg_panel_adopted_artwork_surface()
+		_msg_panel.name = "DrawResultPanelAssetSlot"
+		_msg_panel.set_meta("artwork_slot", "draw_result_panel")
+		_msg_label.visible = false
+		_add_optional_background_slot(_msg_panel, "DrawResultBackgroundArtworkSlot")
+		_msg_ok.position = Vector2(630, 624)
+		_msg_ok.custom_minimum_size = Vector2(280, 104)
 		_msg_ok.size = _msg_ok.custom_minimum_size
-		_btn_table_view.position = Vector2(350, 350)
-		_btn_table_view.custom_minimum_size = Vector2(160, 50)
+		_msg_ok.text = "精算へ" if result.get("match_will_end", false) else "次の局へ"
+		_set_result_button_art(_msg_ok, RESULT_BUTTON_ART_PATHS.next_hand, not result.get("match_will_end", false))
+		_set_result_button_art(_btn_table_view, RESULT_BUTTON_ART_PATHS.view_table, true)
+		_btn_table_view.position = Vector2(310, 624)
+		_btn_table_view.custom_minimum_size = Vector2(280, 104)
 		_btn_table_view.size = _btn_table_view.custom_minimum_size
 		_btn_table_view.visible = true
-		_show_result(result)
+		_show_draw_result(result)
+		_win_overlay.visible = true
+		_msg_panel.visible = true
+		_msg_ok.visible = true
 		await _play_draw_npc_tenpai_voices(result)
 		if result.get("oorasu_choice_required", false):
 			_show_oorasu_choice_prompt()
@@ -2805,21 +3263,118 @@ func _get_result_chara_scale(result: Dictionary, texture_size: Vector2, target_s
 	return Vector2.ONE * s
 
 func _prepare_win_result_panel(result: Dictionary) -> void:
+	# Keep the legacy live-table wall out of the result overlay.  Its original
+	# tile order/spacing is recreated by _add_result_wanpai inside the panel.
+	_wanpai_box.visible = false
 	_set_msg_panel_rect(RESULT_PANEL_RECT)
+	_set_msg_panel_adopted_artwork_surface()
+	_msg_panel.name = "ResultPanelAssetSlot"
+	_msg_panel.set_meta("artwork_slot", "result_panel")
 	_msg_panel.visible = true
 	_msg_label.text = ""
 	_msg_label.visible = false
 	_haku_pochi_lbl.visible = false
 	_haku_pochi_img.visible = false
 	_msg_ok.visible = false
-	_msg_ok.position = Vector2(1100, 955)
-	_msg_ok.custom_minimum_size = Vector2(220, 58)
+	_msg_ok.position = RESULT_BOTTOM_RIGHT_RECT.position + Vector2(300, 25)
+	_msg_ok.custom_minimum_size = Vector2(518, 224)
 	_msg_ok.size = _msg_ok.custom_minimum_size
 	_msg_ok.text = "次へ" if _double_ron_has_next_result() else ("精算へ" if result.get("match_will_end", false) else "次の局へ")
-	_btn_table_view.position = Vector2(1100, 835)
-	_btn_table_view.custom_minimum_size = Vector2(220, 58)
+	_set_result_button_art(_msg_ok, RESULT_BUTTON_ART_PATHS.next_hand, not result.get("match_will_end", false))
+	_btn_table_view.position = RESULT_BOTTOM_RIGHT_RECT.position + Vector2(18, 81)
+	_btn_table_view.custom_minimum_size = Vector2(259, 112)
 	_btn_table_view.size = _btn_table_view.custom_minimum_size
+	_set_result_button_art(_btn_table_view, RESULT_BUTTON_ART_PATHS.view_table, true)
 	_btn_table_view.visible = false
+	_add_result_panel_structure()
+
+
+func _add_result_panel_structure() -> void:
+	# One continuous panel with thin dividers. Artwork can later replace only the
+	# panel theme; these geometry slots stay stable and require no content relayout.
+	_add_optional_background_slot(_msg_panel, "ResultBackgroundArtworkSlot")
+	var separator_color := Color(0.58, 0.49, 0.24, 0.72)
+	for rect: Rect2 in [
+		Rect2(RESULT_INNER_RECT.position.x, RESULT_MIDDLE_LEFT_RECT.end.y, RESULT_INNER_RECT.size.x, 2),
+		Rect2(RESULT_MIDDLE_LEFT_RECT.end.x, RESULT_INNER_RECT.position.y, 2, RESULT_MIDDLE_LEFT_RECT.size.y),
+		Rect2(RESULT_MIDDLE_CENTER_RECT.end.x, RESULT_INNER_RECT.position.y, 2, RESULT_MIDDLE_CENTER_RECT.size.y),
+		Rect2(RESULT_BOTTOM_LEFT_RECT.end.x, RESULT_BOTTOM_LEFT_RECT.position.y, 2, RESULT_BOTTOM_LEFT_RECT.size.y),
+	]:
+		var divider := ColorRect.new()
+		divider.color = separator_color
+		divider.position = rect.position
+		divider.size = rect.size
+		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_msg_panel.add_child(divider)
+		_result_dynamic_nodes.append(divider)
+	_add_result_section_title("役・飜数", RESULT_MIDDLE_LEFT_RECT.position + Vector2(18, 14), Vector2(220, 38))
+	_add_result_section_title("得点", RESULT_MIDDLE_CENTER_RECT.position + Vector2(18, 14), Vector2(180, 38))
+	_add_result_section_title("王牌・ドラ表示", RESULT_MIDDLE_RIGHT_RECT.position + Vector2(18, 14), Vector2(260, 38))
+	_add_result_section_title("チップ・点数移動", RESULT_BOTTOM_LEFT_RECT.position + Vector2(18, 14), Vector2(300, 38))
+
+
+func _add_result_section_title(text: String, pos: Vector2, size: Vector2) -> void:
+	var label := _add_result_label(text, pos, size, 24, Color(0.82, 0.75, 0.52))
+	label.add_theme_constant_override("outline_size", 2)
+	label.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.03, 0.9))
+
+
+func _add_optional_background_slot(parent: Control, slot_name: String, track_dynamic: bool = true) -> void:
+	# exact3 panel artwork is an adopted, opaque/rear presentation layer. All
+	# runtime text and controls remain native nodes above it.
+	var artwork: Control
+	if slot_name == "HomeExitBackgroundArtworkSlot":
+		# The portrait master is rendered as a true nine-patch: its ornament,
+		# side wood, and lower frame stay whole while only the inner blue field
+		# expands for the landscape dialog.
+		var patch := NinePatchRect.new()
+		patch.patch_margin_left = 50
+		patch.patch_margin_right = 50
+		patch.patch_margin_top = 110
+		patch.patch_margin_bottom = 56
+		patch.draw_center = true
+		# Stretch avoids duplicating the single baked top ornament on wide screens.
+		patch.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_STRETCH
+		patch.axis_stretch_vertical = NinePatchRect.AXIS_STRETCH_MODE_STRETCH
+		artwork = patch
+	else:
+		var texture_rect := TextureRect.new()
+		texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		artwork = texture_rect
+	artwork.name = slot_name
+	artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var artwork_path: String = str(PANEL_EXACT3_ART_PATHS.get(slot_name, ""))
+	if not artwork_path.is_empty() and ResourceLoader.exists(artwork_path):
+		if artwork is NinePatchRect:
+			(artwork as NinePatchRect).texture = load(artwork_path)
+		else:
+			(artwork as TextureRect).texture = load(artwork_path)
+		artwork.visible = true
+	else:
+		artwork.visible = false
+	parent.add_child(artwork)
+	parent.move_child(artwork, 0)
+	if track_dynamic:
+		_result_dynamic_nodes.append(artwork)
+	var contrast := ColorRect.new()
+	contrast.name = slot_name + "Contrast"
+	contrast.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	contrast.color = Color(0.01, 0.03, 0.02, 0.16)
+	contrast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contrast.visible = artwork.visible
+	parent.add_child(contrast)
+	parent.move_child(contrast, 1)
+	if track_dynamic:
+		_result_dynamic_nodes.append(contrast)
+
+
+func _set_msg_panel_adopted_artwork_surface() -> void:
+	# The adopted artwork itself is the only result/draw panel surface. Removing
+	# the old Panel StyleBox prevents the legacy dark frame from stacking behind
+	# transparent parts of exact3.
+	_msg_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 
 func _set_msg_panel_rect(rect: Rect2) -> void:
@@ -2842,12 +3397,14 @@ func _double_ron_has_next_result() -> bool:
 
 func _show_oorasu_choice_prompt() -> void:
 	_msg_ok.visible = false
-	_btn_table_view.position = Vector2(_msg_panel.size.x - 340.0, _msg_panel.size.y - 236.0)
+	_btn_table_view.position = Vector2(925, 892)
+	_btn_table_view.custom_minimum_size = Vector2(259, 96)
+	_btn_table_view.size = _btn_table_view.custom_minimum_size
 	_btn_table_view.visible = true
 	var label := Label.new()
 	label.text = "ゲームを続行しますか？"
-	label.position = Vector2(_msg_panel.size.x - 470.0, _msg_panel.size.y - 172.0)
-	label.size = Vector2(420, 44)
+	label.position = Vector2(788, 746)
+	label.size = Vector2(534, 42)
 	label.add_theme_font_size_override("font_size", 28)
 	label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2855,16 +3412,18 @@ func _show_oorasu_choice_prompt() -> void:
 	_msg_panel.add_child(label)
 	_result_dynamic_nodes.append(label)
 	var btn_yes := _make_button("はい", Color(0.15, 0.50, 0.24))
-	btn_yes.position = Vector2(_msg_panel.size.x - 430.0, _msg_panel.size.y - 104.0)
-	btn_yes.custom_minimum_size = Vector2(150, 58)
+	btn_yes.position = Vector2(874, 796)
+	btn_yes.custom_minimum_size = Vector2(190, 76)
 	btn_yes.size = btn_yes.custom_minimum_size
+	btn_yes.add_theme_font_size_override("font_size", 28)
 	btn_yes.pressed.connect(_on_oorasu_continue_yes_pressed)
 	_msg_panel.add_child(btn_yes)
 	_result_dynamic_nodes.append(btn_yes)
 	var btn_no := _make_button("いいえ", Color(0.42, 0.20, 0.20))
-	btn_no.position = Vector2(_msg_panel.size.x - 250.0, _msg_panel.size.y - 104.0)
-	btn_no.custom_minimum_size = Vector2(150, 58)
+	btn_no.position = Vector2(1080, 796)
+	btn_no.custom_minimum_size = Vector2(190, 76)
 	btn_no.size = btn_no.custom_minimum_size
+	btn_no.add_theme_font_size_override("font_size", 28)
 	btn_no.pressed.connect(_on_oorasu_continue_no_pressed)
 	_msg_panel.add_child(btn_no)
 	_result_dynamic_nodes.append(btn_no)
@@ -2895,55 +3454,202 @@ func _reveal_win_result(result: Dictionary) -> void:
 	for yaku: Dictionary in yaku_list:
 		if not is_yakuman or int(yaku.get("han", 0)) >= 13:
 			filtered_yaku.append(yaku)
-	var meld_start_x := _add_result_hand(result.get("winning_display_tiles", winner.get("hand", [])))
-	meld_start_x = _add_result_haku_pochi_conversion(result, meld_start_x)
-	meld_start_x = _add_result_nukita(result, meld_start_x)
-	_add_result_melds(result.get("winning_display_melds", []), meld_start_x, winner_idx)
+	# The top frame is tile-only: no winner/name, seat-wind, or win-method text.
+	# The final tile remains separated as the winning tile.
+	_add_result_top_content(result, winner, winner_idx)
 	await _result_delay()
-	_add_result_label("ツモ" if result.get("is_tsumo", false) else "ロン", Vector2(80, 172), Vector2(220, 54), 42, Color(1.0, 0.88, 0.44))
-	await _result_delay()
+	var yaku_flow := _add_result_yaku_list(filtered_yaku)
+	await _reveal_result_yaku_rows(yaku_flow)
 	_add_result_wanpai(winner_idx)
-	var y := 250.0
-	for yaku: Dictionary in filtered_yaku:
-		var yaku_han: int = int(yaku.get("han", 0))
-		var suffix := " 役満" if yaku_han >= 13 else " " + str(yaku_han) + "飜"
-		if yaku.get("no_yakuman_chip", false):
-			suffix = " " + str(yaku_han) + "飜"
-		_add_result_label(str(yaku.get("name", "")) + suffix, Vector2(80, y), Vector2(780, 38), 30)
-		AudioManager.play_se("wav/yakuhyouji.wav", 1.5)
-		y += 42.0
-		await _result_delay()
-	_add_result_label(str(result.get("han", 0)) + "飜", Vector2(80, y + 8), Vector2(260, 48), 38, Color(1.0, 0.94, 0.62))
+	var score_inner := Rect2(RESULT_MIDDLE_CENTER_RECT.position + Vector2(18, 58), RESULT_MIDDLE_CENTER_RECT.size - Vector2(36, 76))
+	_add_result_label(str(result.get("han", 0)) + "飜", Vector2(score_inner.position.x, 342), Vector2(score_inner.size.x, 36), 28, Color(1.0, 0.94, 0.62), HORIZONTAL_ALIGNMENT_CENTER)
 	await _result_delay()
 	var limit_name := _get_limit_name(int(result.get("han", 0)), is_yakuman)
 	var score_text := str(int(sd.get("total", 0))) + "点"
 	var honba_val: int = int(result.get("honba", 0))
 	var honba_bonus_val: int = int(result.get("honba_bonus", 0))
 	if limit_name != "":
-		_add_result_label(limit_name, Vector2(80, y + 70), Vector2(420, 64), 48, Color(1.0, 0.78, 0.25))
-		_add_result_label(score_text, Vector2(540, y + 76), Vector2(280, 54), 42, Color(1.0, 0.96, 0.85))
+		_add_result_rank_slot(limit_name, RESULT_SCORE_TIER_RECT)
+		_add_result_label(score_text, Vector2(score_inner.position.x, 588), Vector2(score_inner.size.x, 36), 34, Color(1.0, 0.96, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
 		if honba_val > 0:
-			_add_result_label("+%d点" % honba_bonus_val, Vector2(830, y + 82), Vector2(260, 44), 34, Color(1.0, 0.80, 0.50))
+			_add_result_label("+%d点" % honba_bonus_val, Vector2(score_inner.position.x, 625), Vector2(score_inner.size.x, 24), 20, Color(1.0, 0.80, 0.50), HORIZONTAL_ALIGNMENT_CENTER)
 		AudioManager.play_se("gangan")
 		await get_tree().create_timer(1.0).timeout
 	else:
-		_add_result_label(score_text, Vector2(80, y + 72), Vector2(260, 54), 42, Color(1.0, 0.96, 0.85))
+		_add_result_label(score_text, Vector2(score_inner.position.x, score_inner.position.y + 112), Vector2(score_inner.size.x, 68), 38, Color(1.0, 0.96, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
 		if honba_val > 0:
-			_add_result_label("+%d点" % honba_bonus_val, Vector2(350, y + 78), Vector2(260, 44), 34, Color(1.0, 0.80, 0.50))
+			_add_result_label("+%d点" % honba_bonus_val, Vector2(score_inner.position.x, score_inner.position.y + 192), Vector2(score_inner.size.x, 36), 24, Color(1.0, 0.80, 0.50), HORIZONTAL_ALIGNMENT_CENTER)
 		await _result_delay()
 	var chips_per: int = int(result.get("chips_per_player", 0))
 	var is_tsumo: bool = result.get("is_tsumo", false)
 	var chip_text: String = ("チップ %d枚×２" % chips_per) if is_tsumo else ("チップ %d枚" % chips_per)
-	_add_result_label(chip_text, Vector2(80, y + 150), Vector2(420, 42), 30, Color(0.86, 1.0, 0.88))
+	_add_result_label(chip_text, RESULT_BOTTOM_LEFT_RECT.position + Vector2(24, 42), Vector2(300, 42), RESULT_CHIP_FONT_SIZE, Color(0.86, 1.0, 0.88))
 	var bust_chip_text := _result_bust_chip_text(result)
 	if bust_chip_text != "":
-		_add_result_label(bust_chip_text, Vector2(380, y + 150), Vector2(360, 42), 30, Color(1.0, 0.88, 0.46))
+		_add_result_label(bust_chip_text, RESULT_BOTTOM_LEFT_RECT.position + Vector2(336, 42), Vector2(360, 42), RESULT_CHIP_FONT_SIZE, Color(1.0, 0.88, 0.46))
 	await _result_delay()
-	var scores_y := y + 215.0
+	var scores_y := RESULT_BOTTOM_LEFT_RECT.position.y + 98.0
 	for i in range(GameState.players.size()):
 		var row: String = _result_score_transition_text(result, i)
-		_add_result_label(row, Vector2(80, scores_y + i * 42.0), Vector2(1040, 38), 26)
+		_add_result_label(row, Vector2(RESULT_BOTTOM_LEFT_RECT.position.x + 24, scores_y + i * 48.0), Vector2(RESULT_BOTTOM_LEFT_RECT.size.x - 48, 42), 27)
 	await _result_delay()
+
+
+func _add_result_top_content(result: Dictionary, winner: Dictionary, winner_idx: int) -> void:
+	var reserved_width := _estimate_result_auxiliary_row_width(result, winner_idx)
+	var meld_start_x := _add_result_hand(result.get("winning_display_tiles", winner.get("hand", [])), reserved_width)
+	meld_start_x = _add_result_haku_pochi_conversion(result, meld_start_x)
+	meld_start_x = _add_result_nukita(result, meld_start_x)
+	_add_result_melds(result.get("winning_display_melds", []), meld_start_x, winner_idx)
+
+
+func _add_result_yaku_list(yaku_list: Array) -> Control:
+	# Fixed two-column flow: left top-to-bottom, then right top-to-bottom.
+	# No ScrollContainer or scrollbar is created.
+	var flow := Control.new()
+	flow.name = "ResultYakuTwoColumnFlow"
+	flow.position = RESULT_YAKU_CONTENT_RECT.position
+	flow.size = RESULT_YAKU_CONTENT_RECT.size
+	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_msg_panel.add_child(flow)
+	_result_dynamic_nodes.append(flow)
+	flow.set_meta("rows_per_column", RESULT_YAKU_MAX_ROWS_PER_COLUMN)
+	flow.set_meta("left_row_count", 0)
+	flow.set_meta("right_row_count", 0)
+	flow.set_meta("overflow_rejected", false)
+	flow.set_meta("column_gap", 0.0)
+	if yaku_list.size() > RESULT_YAKU_MAX_ITEMS:
+		# Fail closed instead of clipping, scrolling, or drawing a thirteenth row.
+		flow.set_meta("overflow_rejected", true)
+		flow.set_meta("rejected_count", yaku_list.size())
+		return flow
+	if yaku_list.is_empty():
+		return flow
+	var left_row_count: int = mini(yaku_list.size(), RESULT_YAKU_MAX_ROWS_PER_COLUMN)
+	var right_row_count: int = maxi(0, yaku_list.size() - RESULT_YAKU_MAX_ROWS_PER_COLUMN)
+	flow.set_meta("left_row_count", left_row_count)
+	flow.set_meta("right_row_count", right_row_count)
+	var row_labels: Array[Label] = []
+	var natural_widths: Array[float] = []
+	for i in range(yaku_list.size()):
+		var yaku: Dictionary = yaku_list[i]
+		var yaku_han: int = int(yaku.get("han", 0))
+		var suffix := " 役満" if yaku_han >= 13 else " " + str(yaku_han) + "飜"
+		if yaku.get("no_yakuman_chip", false):
+			suffix = " " + str(yaku_han) + "飜"
+		var column: int = 0 if i < RESULT_YAKU_MAX_ROWS_PER_COLUMN else 1
+		var row_index: int = i if column == 0 else i - RESULT_YAKU_MAX_ROWS_PER_COLUMN
+		var row := Label.new()
+		row.name = "ResultYakuRow%02d" % i
+		row.text = str(yaku.get("name", "")) + suffix
+		row.add_theme_font_size_override("font_size", RESULT_YAKU_FONT_SIZE)
+		row.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85))
+		row.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+		row.add_theme_constant_override("shadow_offset_x", 2)
+		row.add_theme_constant_override("shadow_offset_y", 2)
+		row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.visible = false
+		row.set_meta("source_index", i)
+		row.set_meta("flow_column", column)
+		row.set_meta("flow_row", row_index)
+		flow.add_child(row)
+		var font: Font = row.get_theme_font("font")
+		var natural_width: float = ceilf(maxf(
+			font.get_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, -1, RESULT_YAKU_FONT_SIZE).x,
+			row.get_combined_minimum_size().x
+		))
+		row.set_meta("natural_text_width", natural_width)
+		row_labels.append(row)
+		natural_widths.append(natural_width)
+	var left_natural_width: float = 0.0
+	var right_natural_width: float = 0.0
+	for i in range(row_labels.size()):
+		var column: int = int(row_labels[i].get_meta("flow_column"))
+		if column == 0:
+			left_natural_width = maxf(left_natural_width, natural_widths[i])
+		else:
+			right_natural_width = maxf(right_natural_width, natural_widths[i])
+	var has_right_column: bool = right_row_count > 0
+	var column_gap: float = RESULT_YAKU_COLUMN_GAP_TARGET if has_right_column else 0.0
+	var content_scale_x: float = 1.0
+	var natural_total_width: float = left_natural_width + right_natural_width
+	if has_right_column and natural_total_width + column_gap > flow.size.x:
+		column_gap = maxf(RESULT_YAKU_COLUMN_GAP_MIN, flow.size.x - natural_total_width)
+	if has_right_column and natural_total_width + column_gap > flow.size.x and natural_total_width > 0.0:
+		column_gap = RESULT_YAKU_COLUMN_GAP_MIN
+		content_scale_x = (flow.size.x - column_gap) / natural_total_width
+	elif not has_right_column and left_natural_width > flow.size.x:
+		content_scale_x = flow.size.x / left_natural_width
+	var left_drawn_width: float = left_natural_width * content_scale_x
+	var right_column_x: float = left_drawn_width + column_gap if has_right_column else 0.0
+	flow.set_meta("right_column_active", has_right_column)
+	flow.set_meta("left_column_drawn_width", left_drawn_width)
+	flow.set_meta("right_column_x", right_column_x)
+	flow.set_meta("column_gap", column_gap)
+	flow.set_meta("content_scale_x", content_scale_x)
+	for i in range(row_labels.size()):
+		var row: Label = row_labels[i]
+		var column: int = int(row.get_meta("flow_column"))
+		var row_index: int = int(row.get_meta("flow_row"))
+		row.position = Vector2(0.0 if column == 0 else right_column_x, row_index * RESULT_YAKU_ROW_HEIGHT)
+		row.size = Vector2(natural_widths[i], RESULT_YAKU_ROW_HEIGHT)
+		row.scale.x = content_scale_x
+		row.set_meta("drawn_text_width", row.size.x * row.scale.x)
+	return flow
+
+
+func _reveal_result_yaku_rows(flow: Control) -> void:
+	if flow == null:
+		return
+	# Preserve the legacy reveal cadence: one row, one SE, then one 0.2s delay.
+	# Child insertion order is left top-to-bottom, followed by right top-to-bottom.
+	for child: Node in flow.get_children():
+		if not child is Label:
+			continue
+		var row := child as Label
+		row.visible = true
+		_play_result_yaku_reveal_se()
+		await _result_delay()
+
+
+func _play_result_yaku_reveal_se() -> void:
+	AudioManager.play_se(RESULT_YAKU_SE_PATH, RESULT_YAKU_SE_VOLUME)
+
+
+func _add_result_rank_slot(text: String, rect: Rect2) -> Control:
+	var slot := Control.new()
+	slot.name = "ResultRankArtworkSlot"
+	slot.position = rect.position
+	slot.size = rect.size
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.set_meta("fallback_text", text)
+	slot.set_meta("display_scale_multiplier", RESULT_SCORE_TIER_SCALE)
+	var tier_state := str(SCORE_TIER_STATE_BY_TEXT.get(text, ""))
+	slot.set_meta("score_tier_state", tier_state)
+	_msg_panel.add_child(slot)
+	_result_dynamic_nodes.append(slot)
+	var artwork := TextureRect.new()
+	artwork.name = "Artwork"
+	artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	artwork.texture = SCORE_TIER_TEXTURES.get(tier_state) as Texture2D
+	artwork.visible = artwork.texture != null
+	slot.add_child(artwork)
+	var fallback := Label.new()
+	fallback.name = "FallbackText"
+	fallback.text = text
+	fallback.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fallback.add_theme_font_size_override("font_size", 50)
+	fallback.add_theme_color_override("font_color", Color(1.0, 0.78, 0.25))
+	fallback.add_theme_color_override("font_outline_color", Color(0.16, 0.08, 0.01, 0.95))
+	fallback.add_theme_constant_override("outline_size", 5)
+	fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fallback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	fallback.visible = not artwork.visible
+	slot.add_child(fallback)
+	return slot
 
 func _result_delay() -> void:
 	await get_tree().create_timer(RESULT_STEP_DELAY).timeout
@@ -3005,6 +3711,8 @@ func _add_result_action_image(is_tsumo: bool) -> void:
 	_result_dynamic_nodes.append(rect)
 
 func _add_result_wanpai(winner_idx: int) -> void:
+	# Preserve the pre-redesign wall renderer's tile order, grouping, gaps, and
+	# riichi-only ura rule. Only its origin moves into the current right zone.
 	var tile_w := 44
 	var tile_h := 61
 	var gap := 4
@@ -3012,9 +3720,10 @@ func _add_result_wanpai(winner_idx: int) -> void:
 	if dora_count <= 0:
 		return
 	var show_ura: bool = winner_idx >= 0 and winner_idx < GameState.players.size() and GameState.players[winner_idx].is_riichi
-	var right_margin: float = 44.0
-	var dora_y := 250.0
-	var start_x: float = RESULT_PANEL_RECT.size.x - right_margin - dora_count * tile_w - max(0, dora_count - 1) * gap
+	var right_margin: float = 30.0
+	var dora_y: float = RESULT_MIDDLE_RIGHT_RECT.position.y + 118.0
+	var right_edge: float = RESULT_MIDDLE_RIGHT_RECT.end.x - right_margin
+	var start_x: float = right_edge - dora_count * tile_w - max(0, dora_count - 1) * gap
 	var rinshan_count: int = min(GameState.rinshan.size(), 4)
 	var rinshan_start_x: float = start_x - 18.0 - rinshan_count * tile_w - max(0, rinshan_count - 1) * gap
 	for i in range(rinshan_count):
@@ -3028,7 +3737,7 @@ func _add_result_wanpai(winner_idx: int) -> void:
 	if not show_ura:
 		return
 	var ura_count: int = min(GameState.ura_dora_indicators.size(), dora_count)
-	var ura_start_x: float = RESULT_PANEL_RECT.size.x - right_margin - ura_count * tile_w - max(0, ura_count - 1) * gap
+	var ura_start_x: float = right_edge - ura_count * tile_w - max(0, ura_count - 1) * gap
 	for i in range(ura_count):
 		var rect := _make_result_wanpai_tile(GameState.ura_dora_indicators[i], Vector2(ura_start_x + i * (tile_w + gap), dora_y + tile_h + 6), Vector2(tile_w, tile_h))
 		_msg_panel.add_child(rect)
@@ -3054,33 +3763,63 @@ func _make_result_wanpai_back_tile(pos: Vector2, size: Vector2) -> TextureRect:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rect
 
-func _add_result_hand(hand: Array) -> float:
+func _estimate_result_auxiliary_row_width(result: Dictionary, winner_idx: int) -> float:
+	var width := 0.0
+	if result.has("haku_pochi_best_tile"):
+		width += 108.0
+	var nukita_tiles: Array = result.get("nukita_tiles", [])
+	var nukita_count: int = nukita_tiles.size()
+	if nukita_count <= 0:
+		nukita_count = int(result.get("nukita_count", 0))
+	if nukita_count > 0:
+		var draw_count := mini(nukita_count, 4)
+		width += draw_count * 51.0 + 16.0
+		if nukita_count > draw_count:
+			width += 70.0
+	for meld: Dictionary in result.get("winning_display_melds", []):
+		var order: Array = _build_meld_display_order(meld, winner_idx)
+		var mtype: String = str(meld.get("type", ""))
+		for vi in range(order.size()):
+			var data_idx := int(order[vi])
+			var rotated := data_idx == 0 and mtype != "ankan"
+			width += (64.0 if rotated else 48.0) + 3.0
+		width += 12.0
+	return width
+
+
+func _add_result_hand(hand: Array, reserved_width: float = 0.0) -> float:
 	var display_tiles := _get_result_display_tiles(hand)
-	var tile_w := 60
-	var tile_h := 80
-	var gap := 4
-	var base := Vector2(80, 42)
-	if display_tiles.size() > 14:
-		tile_w = 54
-		tile_h = 72
+	var base := RESULT_HAND_INNER_RECT.position
+	var winning_tile_gap: float = RESULT_WINNING_TILE_GAP if display_tiles.size() >= 2 else 0.0
+	var available_width: float = RESULT_HAND_INNER_RECT.size.x - reserved_width - winning_tile_gap - RESULT_HAND_TILE_GAP * float(maxi(0, display_tiles.size() - 1))
+	var tile_w: int = 1
+	if not display_tiles.is_empty():
+		tile_w = maxi(1, int(floor(minf(available_width / float(display_tiles.size()), RESULT_HAND_INNER_RECT.size.y / RESULT_HAND_TILE_ASPECT))))
+	var tile_h: int = int(round(tile_w * RESULT_HAND_TILE_ASPECT))
+	base.y += floor((RESULT_HAND_INNER_RECT.size.y - tile_h) * 0.5)
 	for i in range(display_tiles.size()):
 		var rect := TextureRect.new()
-		rect.position = base + Vector2(i * (tile_w + gap), 0)
-		if i == display_tiles.size() - 1 and display_tiles.size() >= 2:
-			rect.position.x = base.x + i * (tile_w + gap) + 26
+		var is_winning_tile := i == display_tiles.size() - 1 and display_tiles.size() >= 2
+		rect.name = "ResultWinningTile" if is_winning_tile else "ResultHandTile%02d" % i
+		rect.position = base + Vector2(i * (tile_w + RESULT_HAND_TILE_GAP), 0)
+		if is_winning_tile:
+			rect.position.x += winning_tile_gap
 		rect.size = Vector2(tile_w, tile_h)
 		rect.texture = _get_tile_texture(display_tiles[i])
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rect.set_meta("result_hand_tile", true)
+		rect.set_meta("source_index", i)
+		rect.set_meta("winning_tile", is_winning_tile)
 		_msg_panel.add_child(rect)
 		_result_dynamic_nodes.append(rect)
 	if display_tiles.is_empty():
 		return base.x
 	var last_i := display_tiles.size() - 1
-	var last_x := base.x + last_i * (tile_w + gap)
+	var last_x := base.x + last_i * (tile_w + RESULT_HAND_TILE_GAP)
 	if display_tiles.size() >= 2:
-		last_x += 26
+		last_x += winning_tile_gap
 	return last_x + tile_w + 20
 
 func _add_result_nukita(result: Dictionary, start_x: float) -> float:
@@ -3090,14 +3829,14 @@ func _add_result_nukita(result: Dictionary, start_x: float) -> float:
 		count = int(result.get("nukita_count", 0))
 	if count <= 0:
 		return start_x
-	var tile_w := 54.0
-	var tile_h := 72.0
-	var gap := 4.0
+	var tile_w := 48.0
+	var tile_h := 64.0
+	var gap := 3.0
 	var draw_count: int = mini(count, 4)
 	for i in range(draw_count):
 		var tile: Dictionary = nukita_tiles[i] if i < nukita_tiles.size() and nukita_tiles[i] is Dictionary else MahjongLogic.make_tile(MahjongLogic.NORTH)
 		var rect := TextureRect.new()
-		rect.position = Vector2(start_x + i * (tile_w + gap), 46.0)
+		rect.position = Vector2(start_x + i * (tile_w + gap), RESULT_TOP_RECT.position.y + (RESULT_TOP_RECT.size.y - tile_h) * 0.5)
 		rect.size = Vector2(tile_w, tile_h)
 		rect.texture = _get_tile_texture(tile)
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -3107,35 +3846,35 @@ func _add_result_nukita(result: Dictionary, start_x: float) -> float:
 		_result_dynamic_nodes.append(rect)
 	var label_x := start_x + draw_count * (tile_w + gap) + 4.0
 	if count > draw_count:
-		_add_result_label("×" + str(count), Vector2(label_x, 58.0), Vector2(66, 42), 32, Color(1.0, 0.96, 0.85))
+		_add_result_label("×" + str(count), Vector2(label_x, RESULT_TOP_RECT.position.y + 68.0), Vector2(66, 42), 30, Color(1.0, 0.96, 0.85))
 		return label_x + 70.0
 	return label_x + 16.0
 
 func _add_result_haku_pochi_conversion(result: Dictionary, start_x: float) -> float:
 	if not result.has("haku_pochi_best_tile"):
 		return start_x
-	var arrow := _add_result_label("→", Vector2(start_x - 2.0, 48.0), Vector2(42, 64), 42, Color(1.0, 0.94, 0.62), HORIZONTAL_ALIGNMENT_CENTER)
+	var arrow := _add_result_label("→", Vector2(start_x - 2.0, RESULT_TOP_RECT.position.y + 60.0), Vector2(38, 56), 36, Color(1.0, 0.94, 0.62), HORIZONTAL_ALIGNMENT_CENTER)
 	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var rect := TextureRect.new()
-	rect.position = Vector2(start_x + 44.0, 42.0)
-	rect.size = Vector2(60, 80)
+	rect.position = Vector2(start_x + 40.0, RESULT_TOP_RECT.position.y + 54.0)
+	rect.size = Vector2(52, 70)
 	rect.texture = _get_tile_texture(MahjongLogic.make_tile(int(result.get("haku_pochi_best_tile", 45))))
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_msg_panel.add_child(rect)
 	_result_dynamic_nodes.append(rect)
-	return start_x + 124.0
+	return start_x + 108.0
 
 func _add_result_melds(melds: Array, start_x: float, winner_idx: int) -> void:
 	if melds.is_empty():
 		return
-	var tile_w := 54
-	var tile_h := 72
-	var tile_gap := 4
-	var meld_gap := 18
+	var tile_w := 48
+	var tile_h := 64
+	var tile_gap := 3
+	var meld_gap := 12
 	var cursor_x := start_x
-	var y := 46.0
+	var y := RESULT_TOP_RECT.position.y + (RESULT_TOP_RECT.size.y - tile_h) * 0.5
 	for meld: Dictionary in melds:
 		var tiles: Array = meld.get("tiles", [])
 		if tiles.is_empty():
@@ -3325,6 +4064,69 @@ func _show_result(result: Dictionary) -> void:
 	_msg_ok.text = "精算へ" if will_end else "次の局へ"
 	_win_overlay.visible = true
 	_msg_panel.visible = true
+
+
+func _show_draw_result(result: Dictionary) -> void:
+	# Keep the same payment/navigation data as the legacy text result, but present
+	# every player in a fixed, readable three-column grid.
+	var title := _add_result_label("流局", DRAW_RESULT_TITLE_RECT.position, DRAW_RESULT_TITLE_RECT.size, DRAW_RESULT_TITLE_FONT_SIZE, Color(1.0, 0.84, 0.36), HORIZONTAL_ALIGNMENT_CENTER)
+	title.name = "DrawResultTitle"
+	title.add_theme_constant_override("outline_size", 3)
+	title.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.01, 0.95))
+	var tenpai_info: Dictionary = result.get("tenpai_info", {})
+	var payment: int = int(tenpai_info.get("payment", 0))
+	var summary_text := "テンパイ精算なし" if payment <= 0 else "テンパイ / ノーテンと点数移動"
+	var summary := _add_result_label(summary_text, DRAW_RESULT_SUMMARY_RECT.position, DRAW_RESULT_SUMMARY_RECT.size, UI_FONT_BODY, Color(0.92, 0.92, 0.84), HORIZONTAL_ALIGNMENT_CENTER)
+	summary.name = "DrawResultSummary"
+	var tenpai: Array = tenpai_info.get("tenpai", [])
+	var noten: Array = tenpai_info.get("noten", [])
+	var card_width := DRAW_RESULT_CARD_SIZE.x
+	var card_gap := DRAW_RESULT_CARD_GAP
+	var card_y := DRAW_RESULT_CARD_ORIGIN.y
+	for i in range(GameState.players.size()):
+		var card := Panel.new()
+		card.name = "DrawPlayerGrid%d" % i
+		card.position = Vector2(DRAW_RESULT_CARD_ORIGIN.x + i * (card_width + card_gap), card_y)
+		card.size = DRAW_RESULT_CARD_SIZE
+		card.set_meta("draw_player_index", i)
+		var card_style := StyleBoxFlat.new()
+		card_style.bg_color = Color(0.10, 0.16, 0.16, 0.92)
+		card_style.border_color = Color(0.54, 0.49, 0.30, 0.92)
+		card_style.set_border_width_all(2)
+		card_style.set_corner_radius_all(12)
+		card.add_theme_stylebox_override("panel", card_style)
+		_msg_panel.add_child(card)
+		_result_dynamic_nodes.append(card)
+		var player: Dictionary = GameState.players[i]
+		var wind := MahjongLogic.get_wind_name(_get_result_player_wind(result, i)) + "家"
+		var name_label := Label.new()
+		name_label.text = wind + "  " + str(player.get("name", ""))
+		name_label.position = Vector2(14, 14)
+		name_label.size = Vector2(card_width - 28, 44)
+		name_label.add_theme_font_size_override("font_size", UI_FONT_BODY)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		card.add_child(name_label)
+		var state_label := Label.new()
+		state_label.text = "テンパイ" if i in tenpai else ("ノーテン" if i in noten else "手牌非公開")
+		state_label.position = Vector2(14, 76)
+		state_label.size = Vector2(card_width - 28, 56)
+		state_label.add_theme_font_size_override("font_size", UI_FONT_TITLE)
+		state_label.add_theme_color_override("font_color", Color(0.58, 1.0, 0.70) if i in tenpai else Color(1.0, 0.76, 0.56))
+		state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		state_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		card.add_child(state_label)
+		var transition := Label.new()
+		transition.text = _result_score_transition_text(result, i)
+		transition.position = Vector2(14, 158)
+		transition.size = Vector2(card_width - 28, 112)
+		transition.add_theme_font_size_override("font_size", UI_FONT_SECONDARY)
+		transition.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		transition.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		transition.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		card.add_child(transition)
+	var footer := _add_result_label("卓上の状態を確認してから次の局へ進めます", DRAW_RESULT_FOOTER_RECT.position, DRAW_RESULT_FOOTER_RECT.size, UI_FONT_SECONDARY, Color(0.74, 0.78, 0.73), HORIZONTAL_ALIGNMENT_CENTER)
+	footer.name = "DrawResultFooter"
 
 # ============================================================
 # ボタン状態管理
@@ -3588,30 +4390,106 @@ func _build_settings_popup() -> Panel:
 
 func _build_home_confirm_popup() -> Panel:
 	var panel := Panel.new()
-	panel.custom_minimum_size = Vector2(580, 240)
-	panel.position = Vector2(670, 420)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.1, 0.2, 0.95)
-	style.border_color = Color(0.6, 0.5, 0.1)
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(10)
-	panel.add_theme_stylebox_override("panel", style)
+	# This remains the dialog container only. The adopted WebP below is the one
+	# home-exit background; no legacy StyleBox is drawn behind it.
+	panel.name = "HomeExitDialogAssetSlot"
+	panel.custom_minimum_size = Vector2(1040, 470)
+	panel.size = panel.custom_minimum_size
+	panel.position = Vector2(440, 305)
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_add_optional_background_slot(panel, "HomeExitBackgroundArtworkSlot", false)
 
-	panel.add_child(_make_label("ゲームを中断してメニューへ\n戻りますか？", Vector2(90, 40), 26))
+	var title := _make_label("中断確認", Vector2(40, 118), UI_FONT_TITLE)
+	title.size = Vector2(960, 60)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
+	panel.add_child(title)
+	var prompt := _make_label("ゲームを中断してメニューへ戻りますか？", Vector2(60, 174), UI_FONT_BODY)
+	prompt.size = Vector2(920, 72)
+	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	panel.add_child(prompt)
 
-	var btn_yes := _make_button("はい", Color(0.65, 0.2, 0.2))
-	btn_yes.position = Vector2(70, 160)
-	btn_yes.custom_minimum_size = Vector2(180, 55)
+	var btn_yes := _make_button("中断して戻る", Color(0.65, 0.2, 0.2))
+	btn_yes.position = Vector2(80, 264)
+	btn_yes.custom_minimum_size = Vector2(420, 126)
+	btn_yes.size = btn_yes.custom_minimum_size
+	btn_yes.add_theme_font_size_override("font_size", UI_FONT_BUTTON)
 	btn_yes.pressed.connect(_on_home_confirm_yes_pressed)
+	_bind_home_exit_button_art(btn_yes, HOME_EXIT_BUTTON_ART_PATHS.interrupt_return)
 	panel.add_child(btn_yes)
 
-	var btn_no := _make_button("いいえ", Color(0.25, 0.35, 0.55))
-	btn_no.position = Vector2(330, 160)
-	btn_no.custom_minimum_size = Vector2(180, 55)
+	var btn_no := _make_button("ゲームを続ける", Color(0.25, 0.35, 0.55))
+	btn_no.position = Vector2(540, 264)
+	btn_no.custom_minimum_size = Vector2(420, 126)
+	btn_no.size = btn_no.custom_minimum_size
+	btn_no.add_theme_font_size_override("font_size", UI_FONT_BUTTON)
 	btn_no.pressed.connect(_on_home_confirm_no_pressed)
+	_bind_home_exit_button_art(btn_no, HOME_EXIT_BUTTON_ART_PATHS.continue_game)
 	panel.add_child(btn_no)
 
 	return panel
+
+
+func _bind_home_exit_button_art(button: Button, artwork_path: String) -> void:
+	# Keep the original Button node, hit rectangle, and callback. The adopted
+	# artwork is a contain-scaled child so it cannot distort or intercept input.
+	if artwork_path.is_empty() or not ResourceLoader.exists(artwork_path):
+		return
+	button.text = ""
+	button.flat = true
+	var empty := StyleBoxEmpty.new()
+	button.add_theme_stylebox_override("normal", empty)
+	button.add_theme_stylebox_override("hover", empty)
+	button.add_theme_stylebox_override("pressed", empty)
+	button.add_theme_stylebox_override("disabled", empty)
+	var artwork := TextureRect.new()
+	artwork.name = "HomeExitExact2Artwork"
+	artwork.texture = load(artwork_path)
+	artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(artwork)
+
+
+func _bind_gameplay_back_art(button: Button) -> void:
+	if button == null or not ResourceLoader.exists(GAMEPLAY_BACK_ART_PATH):
+		return
+	button.text = ""
+	button.icon = null
+	button.expand_icon = false
+	button.flat = true
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state, empty)
+	var artwork := TextureRect.new()
+	artwork.name = "GameplayBackOwnerAdoptedR01Artwork"
+	artwork.texture = load(GAMEPLAY_BACK_ART_PATH)
+	artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(artwork)
+
+
+func _set_result_button_art(button: Button, artwork_path: String, enabled: bool) -> void:
+	# This switches artwork only; the original Button node remains responsible for
+	# input and callback semantics on both result and draw flows.
+	if not enabled or artwork_path.is_empty() or not ResourceLoader.exists(artwork_path):
+		button.icon = null
+		button.expand_icon = false
+		button.flat = false
+		return
+	button.text = ""
+	button.icon = _make_used_rect_texture(artwork_path)
+	button.expand_icon = true
+	button.flat = true
+	var empty := StyleBoxEmpty.new()
+	button.add_theme_stylebox_override("normal", empty)
+	button.add_theme_stylebox_override("hover", empty)
+	button.add_theme_stylebox_override("pressed", empty)
+	button.add_theme_stylebox_override("disabled", empty)
 
 func _build_rules_popup() -> Panel:
 	var panel := _make_panel(Color(0.07, 0.08, 0.12, 0.96), Rect2(250, 90, 1420, 900))
@@ -3741,6 +4619,7 @@ func _on_home_icon_pressed() -> void:
 	_home_confirm_popup.visible = true
 
 func _on_home_confirm_yes_pressed() -> void:
+	_clear_call_target_highlight("confirmed_home")
 	_home_confirm_popup.visible = false
 	get_tree().change_scene_to_file("res://Menu.tscn")
 
@@ -3769,6 +4648,44 @@ func _make_button(text: String, bg_color: Color) -> Button:
 	btn.add_theme_stylebox_override("disabled", disabled_style)
 	btn.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.35))
 	return btn
+
+
+func _configure_result_action_button(button: Button, primary: bool) -> void:
+	button.add_theme_font_size_override("font_size", 31 if primary else 29)
+	button.add_theme_color_override("font_color", Color(1.0, 0.98, 0.88))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color(0.94, 0.92, 0.82))
+	button.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.04, 0.95))
+	button.add_theme_constant_override("outline_size", 3)
+	var base_color := Color(0.16, 0.43, 0.25) if primary else Color(0.22, 0.27, 0.24)
+	var border_color := Color(0.82, 0.67, 0.24) if primary else Color(0.56, 0.54, 0.43)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = base_color
+	normal.border_color = border_color
+	normal.set_border_width_all(3)
+	normal.set_corner_radius_all(12)
+	normal.content_margin_left = 18
+	normal.content_margin_right = 18
+	normal.content_margin_top = 14
+	normal.content_margin_bottom = 14
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = base_color.lightened(0.12)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = base_color.darkened(0.16)
+	var disabled := normal.duplicate() as StyleBoxFlat
+	disabled.bg_color = Color(base_color.r, base_color.g, base_color.b, 0.38)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("disabled", disabled)
+	var artwork_slot := TextureRect.new()
+	artwork_slot.name = "Artwork"
+	artwork_slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	artwork_slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	artwork_slot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	artwork_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	artwork_slot.visible = false
+	button.add_child(artwork_slot)
 
 func _is_primary_press(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
