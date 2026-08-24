@@ -3,5 +3,6 @@
 .import/
 /android/
 /builds/
+/outputs/
 /keystore/
 .DS_Store

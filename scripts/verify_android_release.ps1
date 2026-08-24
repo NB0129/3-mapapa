@@ -5,10 +5,17 @@ param(
 
     [string]$ExpectedPackage = "com.sanmapapa",
 
+    [Parameter(Mandatory = $true)]
     [ValidateRange(1, 2147483647)]
-    [int]$ExpectedVersionCode = 9,
+    [int]$ExpectedVersionCode,
 
-    [string]$ExpectedSignerSha256 = "E41A27BCEA265E3C651608693139A50671E31A3D7875779D7AE565BE2A4FE4A9"
+    [Parameter(Mandatory = $true)]
+    [ValidateNotNullOrEmpty()]
+    [string]$ExpectedVersionName,
+
+    [Parameter(Mandatory = $true)]
+    [ValidateNotNullOrEmpty()]
+    [string]$ExpectedSignerSha256
 )
 
 $ErrorActionPreference = "Stop"
@@ -65,21 +72,29 @@ $preset = Get-Content -LiteralPath $presetPath -Raw -Encoding UTF8
 if ($preset -notmatch '(?m)^package/show_as_launcher_app=false$') {
     throw "Android export preset must keep package/show_as_launcher_app=false."
 }
-if ($preset -notmatch '(?m)^package/signed=true$') {
-    throw "Android export preset must keep package/signed=true."
+if ($preset -notmatch '(?m)^package/signed=false$') {
+    throw "Android source preset must remain unsigned; signing is an external locator-controlled step."
+}
+foreach ($emptySigningField in @("keystore/release", "keystore/release_user", "keystore/release_password")) {
+    $fieldPattern = '(?m)^{0}=""$' -f [Regex]::Escape($emptySigningField)
+    if ($preset -notmatch $fieldPattern) {
+        throw "Android source preset must not contain release signing material: $emptySigningField"
+    }
 }
 
 $presetPackageMatch = [Regex]::Match($preset, '(?m)^package/unique_name="([^"]+)"$')
 $presetVersionMatch = [Regex]::Match($preset, '(?m)^version/code=(\d+)$')
+$presetVersionNameMatch = [Regex]::Match($preset, '(?m)^version/name="([^"]+)"$')
 $presetMinSdkMatch = [Regex]::Match($preset, '(?m)^gradle_build/min_sdk="(\d+)"$')
 $presetTargetSdkMatch = [Regex]::Match($preset, '(?m)^gradle_build/target_sdk="(\d+)"$')
-if (-not $presetPackageMatch.Success -or -not $presetVersionMatch.Success -or
+if (-not $presetPackageMatch.Success -or -not $presetVersionMatch.Success -or -not $presetVersionNameMatch.Success -or
         -not $presetMinSdkMatch.Success -or -not $presetTargetSdkMatch.Success) {
-    throw "Android package, versionCode, minSdk, or targetSdk is missing from export_presets.cfg."
+    throw "Android package, versionCode, versionName, minSdk, or targetSdk is missing from export_presets.cfg."
 }
 
 $presetPackage = $presetPackageMatch.Groups[1].Value
 $presetVersionCode = [int]$presetVersionMatch.Groups[1].Value
+$presetVersionName = $presetVersionNameMatch.Groups[1].Value
 $presetMinSdk = [int]$presetMinSdkMatch.Groups[1].Value
 $presetTargetSdk = [int]$presetTargetSdkMatch.Groups[1].Value
 if ($ExpectedPackage -ne $presetPackage) {
@@ -87,6 +102,9 @@ if ($ExpectedPackage -ne $presetPackage) {
 }
 if ($ExpectedVersionCode -ne $presetVersionCode) {
     throw "Expected versionCode does not match export_presets.cfg."
+}
+if ($ExpectedVersionName -ne $presetVersionName) {
+    throw "Expected versionName does not match export_presets.cfg."
 }
 
 $normalizedExpectedSigner = Normalize-CertificateDigest $ExpectedSignerSha256
@@ -230,10 +248,12 @@ if ($actualSignerSha256 -ne $normalizedExpectedSigner) {
 $escapedPackage = [Regex]::Escape($ExpectedPackage)
 $packagePattern = 'package="{0}"' -f $escapedPackage
 $versionPattern = 'android:versionCode="{0}"' -f $ExpectedVersionCode
+$versionNamePattern = 'android:versionName="{0}"' -f [Regex]::Escape($ExpectedVersionName)
 $minSdkPattern = 'android:minSdkVersion="{0}"' -f $presetMinSdk
 $targetSdkPattern = 'android:targetSdkVersion="{0}"' -f $presetTargetSdk
 Assert-ManifestMatch -Manifest $manifest -Pattern $packagePattern -FailureMessage "Unexpected Android package name."
 Assert-ManifestMatch -Manifest $manifest -Pattern $versionPattern -FailureMessage "Unexpected Android versionCode."
+Assert-ManifestMatch -Manifest $manifest -Pattern $versionNamePattern -FailureMessage "Unexpected Android versionName."
 Assert-ManifestMatch -Manifest $manifest -Pattern $minSdkPattern -FailureMessage "Unexpected Android minSdkVersion."
 Assert-ManifestMatch -Manifest $manifest -Pattern $targetSdkPattern -FailureMessage "Unexpected Android targetSdkVersion."
 Assert-ManifestMatch -Manifest $manifest -Pattern 'android:allowBackup="false"' -FailureMessage "Android backups must remain disabled."
@@ -268,4 +288,5 @@ Write-Output "Android release safety verification passed."
 Write-Output "Artifact: $resolvedArtifact"
 Write-Output "Package: $ExpectedPackage"
 Write-Output "Version code: $ExpectedVersionCode"
+Write-Output "Version name: $ExpectedVersionName"
 Write-Output "Signer SHA-256: $actualSignerSha256"

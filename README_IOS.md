@@ -1,6 +1,12 @@
-# iOS実機テスト準備メモ
+# iOS v1.0.2 / build 8 実機・TestFlight準備メモ
 
 このメモは、Apple Developer Programへ加入する前にできる準備と、加入後または無料Apple IDでXcode実機実行へ進む時の手順をまとめる。
+
+## リリース状態の区別
+
+- App Store Connectで確認できた既存配信系の最高buildは `version 1.0 / build 7`。
+- このWindows source treeは次回候補 `Marketing Version 1.0.2 / Build 8`。build 8は未使用で、まだGodot export、Xcode Archive、Validate、TestFlight uploadを行っていない。
+- Macへ渡す権威は、handoff時に指定したexact Git commitのclean checkoutとする。そのcommitのHEADだけで候補sourceを再現できる。`outputs/` 配下のmanifest等は非commitのローカルreceiptであり、handoff必須物ではない。必要な場合だけclean checkoutから再生成する。
 
 ## 現在の方針
 
@@ -72,8 +78,11 @@
 - Team ID: `W2B76N22QJ`
 - Code Sign Identity: `Apple Development`（Xcode自動署名でアーカイブし、配布時に再署名）
 - Provisioning Profile: 未設定（Xcode自動管理）
-- Marketing Version: `1.0.0`
-- Build Number: `7`
+- Marketing Version: `1.0.2`
+- Build Number: `8`
+- Minimum iOS: `14.0`
+
+iOSの `exclude_filter` はAndroid release presetとexact一致させ、tests 48ファイルとruntime未参照のlegacy候補12ファイルを配布物へ含めない。runtime source内のliteral `res://` 参照と動的連番参照のclosureはWindows preflightで確認する。
 
 Provisioning Profileは未設定のため、Xcode側で無料Apple IDまたは加入後のTeamを選ぶ。
 
@@ -99,11 +108,35 @@ Godot 4.6.3は、未使用のカメラ・マイク・写真ライブラリのPur
 
 Xcode側の `TARGETED_DEVICE_FAMILY` は `1,2` になり、iPhone実機とiPadの両方を対象にする。
 
+## Windows source preflight
+
+Macへ渡す前に、source treeを変更しない次の検査を実行する。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\verify_ios_source_preflight.ps1"
+```
+
+この検査はhandoff対象をcommitした後、そのexact commitのclean checkoutで実行する。検査対象は、Git HEADの存在、working tree clean、Git tracked source set、version/build/bundle/team設定の存在、arm64、iPhone+iPad、minimum iOS、1024×1024不透明アイコン、release除外、runtime参照closure、native iOS plugin/framework不存在である。`outputs/` のローカルmanifestは要求せず、Team値、資格情報、絶対ローカルpathは出力しない。
+
+Camera / Microphone / Photo LibraryのPurpose Stringが空なのはGodot 4.6.3の生成仕様として `MAC_ACTION_REQUIRED` にし、Windows preflight自体は失敗させない。Xcode Archive前に生成Info.plistから未使用3キーを削除し、削除後に空Purpose Stringが0件であることを確認する。
+
 現在の確認結果:
 
 - Godot 4.6.3 stableから `iOS` presetは認識される。
 - このMacには `~/Library/Application Support/Godot/export_templates/4.6.3.stable/ios.zip` が導入済み。
 - `ios.zip` 内に `godot_apple_embedded.xcodeproj/project.pbxproj` が含まれていることを確認済み。
+
+## Macでのv1.0.2 / build 8最小工程
+
+1. handoffで指定されたexact Git commitをMacへcheckoutし、clean状態とWindows preflight PASSを確認してから、Godot 4.6.3でiOS presetを `Export Project` する。
+2. `../iOSBuild/mapapa.xcodeproj` をXcodeで開き、`Automatically manage signing` を有効にして正規Teamを選ぶ。
+3. 生成Info.plistから未使用のCamera / Microphone / Photo Library Purpose String exact3を削除し、空値が残っていないことを確認する。
+4. `PrivacyInfo.xcprivacy` のRequired Reason API、entitlementsが不要機能0、`TARGETED_DEVICE_FAMILY=1,2`、arm64、Minimum iOS 14.0を確認する。
+5. Generic iOS Device向けにArchiveし、OrganizerでValidate Appを通す。
+6. App Store Connectへuploadし、`1.0.2 (8)` がTestFlight processingを完了したことを確認する。
+7. iPhone / iPadでSafe Area、横画面、音量、タッチ、発熱を確認する。公開・審査提出は別のオーナー承認まで行わない。
+
+このsourceにはnative iOS plugin / frameworkを追加していない。署名証明書、秘密鍵、Provisioning Profile、Apple ID資格情報はsource treeやローカルreceiptへ保存しない。
 
 ## 無料Apple IDで実機実行する流れ
 
