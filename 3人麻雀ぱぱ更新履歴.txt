@@ -1,6 +1,12 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 更新履歴
 ==================================================
+【2026/09/01】iOS v1.0.2 / build 9 不具合修正版のGit handoff準備
+  - Apple公式の公開データでversion 1.0.2が配信中であることを確認し、前回handoff候補build 8との衝突を避けてBuild Numberを9へ更新。
+  - Android v19と同じく、北抜き後の補充ツモへ嶺上開花が誤付与される不具合と、次局開始時に王牌が消える不具合の修正を含める。
+  - iOS / Android共通のrelease excludeはtests全54件とruntime未参照legacy候補12件を維持。
+  - Windowsではsource preflightとGit handoffまでを担当し、Godot iOS export、Xcode Archive、Validate、TestFlight upload、審査提出はMac側の別工程とする。
+
 【2026/09/01】Android v1.0.2 / versionCode 19 不具合修正版の提出準備
   - 北抜き後の補充牌によるツモ和了に「嶺上開花」が誤って付く不具合を修正。嶺上開花はカン後の補充ツモだけに限定。
   - 和了結果から次局へ進んだ時、王牌の親ノードが非表示のまま残り、東2局以降で王牌が消える不具合を修正。

@@ -1,6 +1,6 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 現状実装仕様書
-  最終更新: 2026/08/24（iOS v1.0.2 / build 8 Git handoff準備）
+  最終更新: 2026/09/01（iOS v1.0.2 / build 9 Git handoff準備）
 
 ==================================================
 
@@ -17,12 +17,12 @@
   - iOS Audio: audio/general/ios/session_category=3（Playback）、mix_with_others=false
   - iOS export preset: Export Project Only有効、Export Pathは ../iOSBuild/mapapa.ipa
     Targeted Device FamilyはiPhone & iPad（XcodeのTARGETED_DEVICE_FAMILY=1,2）
-    Team IDは設定済み、Marketing Versionは1.0.2、Build Numberは8、Minimum iOSは14.0。
+    Team IDは設定済み、Marketing Versionは1.0.2、Build Numberは9、Minimum iOSは14.0。
     ReleaseのCode Sign IdentityはApple Developmentとし、Xcodeの自動署名を使用する。
     Godot書き出し後、未使用のCamera/Microphone/Photo Libraryの空Purpose Stringを生成Info.plistから削除する。
     ※ Xcodeで開くのは ../iOSBuild/mapapa.xcodeproj。export_pathのベース名に .xcodeproj を含めない。
     iOS release excludeはAndroid releaseとexact一致し、tests 54件とruntime未参照legacy候補12件を同梱しない。
-    App Store Connect既存配信系の最高はversion 1.0 / build 7で、1.0.2 / build 8は未export・未Archive・未uploadの次回候補として区別する。
+    Apple公式の公開データではversion 1.0.2が配信中。前回handoff候補build 8との衝突を避け、1.0.2 / build 9を未export・未Archive・未uploadの次回候補として区別する。
     Mac handoffの権威は指定したexact Git commitのclean checkoutとし、HEADだけでsourceを再現可能にする。outputs配下のmanifest等は非commitの任意ローカルreceiptとする。
   - Android export preset: versionName=1.0.2、versionCode=19、AAB出力、targetSdk=36、minSdk=24
     パッケージIDは com.sanmapapa。source presetは署名情報を持たず、署名はrepo外の管理済みlocatorを使う別工程とする。
