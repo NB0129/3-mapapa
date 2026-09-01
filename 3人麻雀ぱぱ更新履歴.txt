@@ -1,6 +1,11 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 更新履歴
 ==================================================
+【2026/09/01】北抜き後の嶺上開花誤付与を修正（GameState.gd / rule_book_data.gd / 仕様書 / 回帰テスト）
+  - 北抜きの補充牌はrinshan配列から取得する一方、嶺上開花はカン後の補充ツモだけに付くルールを明文化。
+  - _finish_kita() でカン由来の嶺上フラグを明示的に解除し、プレイヤー／NPCとも北抜き後のツモへ嶺上開花が付かないよう修正。
+  - 北抜き補充後はis_rinshan=false、カン由来フラグではis_rinshan=trueを維持する専用回帰テストを追加。
+
 【2026/08/24】iOS Git handoffをexact clean commit基準へ統一（Git / preflight / version / portable test / docs）
   - 旧dirty snapshot manifest基準を廃止し、handoffで指定したexact Git commitのclean checkoutを権威化。HEADだけでsourceを再現可能とし、outputs配下のmanifest等はignored・非commitの任意ローカルreceiptへ変更。
   - Windows preflightをGit tracked source set、HEAD存在、working tree clean、runtime参照closure、release除外、version invariantの検査へ変更。絶対ローカルpath・Team値・資格情報は出力しない。

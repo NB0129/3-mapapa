@@ -1219,10 +1219,12 @@ func _do_kita(player_idx: int) -> void:
 func _finish_kita(player_idx: int, resume_npc: bool = false) -> void:
 	var p: Dictionary = players[player_idx]
 	var new_tile: Dictionary = {}
+	# 北抜きの補充牌はrinshan配列から取得するが、嶺上開花はカン後の
+	# 補充ツモだけに付く。直前のカン由来フラグもここで明示的に消す。
+	_drew_from_rinshan = false
 	if not rinshan.is_empty():
 		new_tile = rinshan.pop_back()
 		p.hand.append(new_tile)
-	_drew_from_rinshan = true
 	if _recorder:
 		_recorder.record_kita(player_idx, _kita_tile,
 			players[player_idx].hand.duplicate(true) if not players[player_idx].is_npc else [])
