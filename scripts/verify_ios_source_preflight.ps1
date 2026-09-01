@@ -191,8 +191,8 @@ try {
     $testFiles = @(Get-ChildItem -LiteralPath $testRoot -Recurse -File | ForEach-Object {
         Get-RelativePathNormalized -Root $projectRoot -FullName $_.FullName
     } | Sort-Object)
-    Assert-True -Condition ($testFiles.Count -eq 48) -Message "Expected exactly 48 test files in the source tree."
-    Assert-True -Condition ($excludedTests.Count -eq 48) -Message "Expected exactly 48 excluded test files."
+    Assert-True -Condition ($testFiles.Count -eq 54) -Message "Expected exactly 54 test files in the source tree."
+    Assert-True -Condition ($excludedTests.Count -eq 54) -Message "Expected exactly 54 excluded test files."
     Assert-True -Condition (@(Compare-Object -ReferenceObject $testFiles -DifferenceObject $excludedTests).Count -eq 0) -Message "iOS exclude_filter does not cover the exact test file set."
     Assert-True -Condition ($excludedLegacy.Count -eq 12) -Message "Expected exactly 12 excluded legacy candidate files."
     foreach ($relative in $excludedPaths) {
@@ -260,7 +260,7 @@ try {
     $sourceSetSha256 = Get-Sha256OfText -Text $canonicalText
 
     Assert-True -Condition ((Get-QuotedSetting -Block $android -Key "version/name") -eq "1.0.2") -Message "Android versionName changed unexpectedly."
-    Assert-True -Condition ((Get-RawSetting -Block $android -Key "version/code") -eq "18") -Message "Android versionCode changed unexpectedly."
+    Assert-True -Condition ((Get-RawSetting -Block $android -Key "version/code") -eq "19") -Message "Android versionCode changed unexpectedly."
     Assert-True -Condition ((Get-QuotedSetting -Block $android -Key "package/unique_name") -eq "com.sanmapapa") -Message "Android package changed unexpectedly."
     $projectText = Get-Content -LiteralPath (Join-Path $projectRoot "project.godot") -Raw -Encoding UTF8
     Assert-True -Condition ($projectText -match '(?m)^config/version="1\.0\.2"$') -Message "Project version must be 1.0.2."
@@ -274,11 +274,11 @@ try {
     $excludeSha256 = Get-Sha256OfText -Text $iosExclude
 
     Write-Output "iOS settings PASS|marketing_version=1.0.2|build=8|bundle=com.nb0129.mapapa3|team_present=1|arm64=1|device_family=1,2|min_ios=14.0"
-    Write-Output "Release exclude PASS|exact_android_match=1|tests=48|legacy=12|total=60|sha256=$excludeSha256"
+    Write-Output "Release exclude PASS|exact_android_match=1|tests=54|legacy=12|total=66|sha256=$excludeSha256"
     Write-Output "Runtime closure PASS|source_files=$($runtimeFiles.Count)|literal_refs=$($literalReferences.Count)|excluded_legacy_refs=0|native_ios_plugin_framework=0"
     Write-Output "Icon PASS|width=1024|height=1024|alpha_nonopaque=0"
     Write-Output "Git handoff PASS|head_present=1|working_tree_clean=1|tracked_files=$($sourceInventory.Count)|logical_bytes=$logicalBytes|source_set_sha256=$sourceSetSha256|head_alone_sufficient=1|local_manifest_required=0"
-    Write-Output "Version invariant PASS|project=1.0.2|ios_marketing=1.0.2|ios_build=8|android_name=1.0.2|android_code=18|android_package=com.sanmapapa"
+    Write-Output "Version invariant PASS|project=1.0.2|ios_marketing=1.0.2|ios_build=8|android_name=1.0.2|android_code=19|android_package=com.sanmapapa"
     if ($blankPurposeKeys.Count -gt 0) {
         Write-Output "PASS_WITH_MAC_ACTION_REQUIRED|blank_purpose_strings=$($blankPurposeKeys.Count)|action=delete_unused_Camera_Microphone_Photo_keys_before_Xcode_Archive"
     } else {

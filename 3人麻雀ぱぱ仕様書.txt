@@ -21,10 +21,10 @@
     ReleaseのCode Sign IdentityはApple Developmentとし、Xcodeの自動署名を使用する。
     Godot書き出し後、未使用のCamera/Microphone/Photo Libraryの空Purpose Stringを生成Info.plistから削除する。
     ※ Xcodeで開くのは ../iOSBuild/mapapa.xcodeproj。export_pathのベース名に .xcodeproj を含めない。
-    iOS release excludeはAndroid releaseとexact一致し、tests 48件とruntime未参照legacy候補12件を同梱しない。
+    iOS release excludeはAndroid releaseとexact一致し、tests 54件とruntime未参照legacy候補12件を同梱しない。
     App Store Connect既存配信系の最高はversion 1.0 / build 7で、1.0.2 / build 8は未export・未Archive・未uploadの次回候補として区別する。
     Mac handoffの権威は指定したexact Git commitのclean checkoutとし、HEADだけでsourceを再現可能にする。outputs配下のmanifest等は非commitの任意ローカルreceiptとする。
-  - Android export preset: versionName=1.0.2、versionCode=18、AAB出力、targetSdk=36、minSdk=24
+  - Android export preset: versionName=1.0.2、versionCode=19、AAB出力、targetSdk=36、minSdk=24
     パッケージIDは com.sanmapapa。source presetは署名情報を持たず、署名はrepo外の管理済みlocatorを使う別工程とする。
   - Android版は通常アプリとしてのみ登録し、ホームアプリ候補にはしない（package/show_as_launcher_app=false）。
     完成AAB/APKにはMAIN/LAUNCHERだけを残し、CATEGORY_HOME、BOOT_COMPLETED受信、RECEIVE_BOOT_COMPLETED権限を含めない。
