@@ -838,6 +838,9 @@ func _on_game_started() -> void:
 	_wanpai_use_count = 0
 	# 王牌をリセット（局開始ごとに嶺上牌4表示に戻す）
 	_wanpai_use_count = 0
+	# 和了リザルトでは親コンテナごと隠すため、次局開始時に必ず復元する。
+	if is_instance_valid(_wanpai_box):
+		_wanpai_box.visible = true
 	for tr in _wanpai_rinshan_rects:
 		if is_instance_valid(tr):
 			tr.visible = true
