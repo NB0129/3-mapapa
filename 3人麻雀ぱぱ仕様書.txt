@@ -1,6 +1,6 @@
 ==================================================
   3人麻雀ぱぱ（3-mapapa） 現状実装仕様書
-  最終更新: 2026/09/01（iOS v1.0.3 / build 9 Git handoff準備）
+  最終更新: 2026/09/16（鳴きOFF切替による多牌の修正。未配布）
 
 ==================================================
 
@@ -21,7 +21,7 @@
     ReleaseのCode Sign IdentityはApple Developmentとし、Xcodeの自動署名を使用する。
     Godot書き出し後、未使用のCamera/Microphone/Photo Libraryの空Purpose Stringを生成Info.plistから削除する。
     ※ Xcodeで開くのは ../iOSBuild/mapapa.xcodeproj。export_pathのベース名に .xcodeproj を含めない。
-    iOS release excludeはAndroid releaseとexact一致し、tests 54件とruntime未参照legacy候補12件を同梱しない。
+    iOS release excludeはAndroid releaseとexact一致し、tests 57件とruntime未参照legacy候補12件を同梱しない。
     Apple公式の公開データではversion 1.0.2が配信中。公開済み版より増分した1.0.3 / build 9を未export・未Archive・未uploadの次回候補として区別する。
     Mac handoffの権威は指定したexact Git commitのclean checkoutとし、HEADだけでsourceを再現可能にする。outputs配下のmanifest等は非commitの任意ローカルreceiptとする。
   - Android export preset: versionName=1.0.2、versionCode=19、AAB出力、targetSdk=36、minSdk=24
@@ -34,6 +34,16 @@
   2. MahjongLogic（autoload/MahjongLogic.gd）
   3. GameState（autoload/GameState.gd）
   4. SaveData（autoload/SaveData.gd）
+
+【鳴き見送りの受付範囲（2026/09/16）】
+  - 鳴きOFFの自動見送りは、現在の捨て牌に対してプレイヤー本人へ提示中のポン／大明槓だけを対象とする。
+  - ACTION_WAITにはNPCの鳴き予約待ちも含まれるため、phaseだけで見送り可否を決めない。UIとGameStateの両方で所有する機会を検査する。
+  - 新しい捨て牌の通知前に古い応答情報を消去する。見送り／ポン成立時もポン元情報を消費する。
+  - NPCポン成立時はcurrent_playerを鳴いたNPCへ移し、NPC_TURNで打牌待ちにする。人間のポンはAFTER_PONを維持。
+  - ロンは鳴きOFFで自動見送りしない。本人の手動見送りと、フリテン・北抜き・暗槓／加槓の継続処理を維持する。
+  - 多牌診断はカン1組を3枚相当として計算し、正常な嶺上補充後の物理15枚を誤警告しない。
+  - NakiSkipOwnershipTestはUI実関数を読み込み、NPCポン前後・連打・古い通知・大明槓の35ケースと本人の見送り経路を検証する。
+  - 既に壊れた進行中の手牌を自動復旧する変更ではない。端末への更新／ストア公開は別工程。
 
 --------------------------------------------------
 ■ シーン構成

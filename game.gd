@@ -1584,9 +1584,7 @@ func _on_skip_pressed() -> void:
 	_set_action_buttons_state(false, false, false, false, false, false, false, false)
 
 func _skip_naki_opportunity() -> void:
-	if GameState.phase != GameState.Phase.ACTION_WAIT:
-		return
-	if GameState.action_is_ron:
+	if not GameState.can_player_skip_naki():
 		return
 	_clear_call_target_highlight("skip_auto")
 	GameState.player_skip()

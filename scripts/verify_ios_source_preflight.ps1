@@ -191,8 +191,8 @@ try {
     $testFiles = @(Get-ChildItem -LiteralPath $testRoot -Recurse -File | ForEach-Object {
         Get-RelativePathNormalized -Root $projectRoot -FullName $_.FullName
     } | Sort-Object)
-    Assert-True -Condition ($testFiles.Count -eq 54) -Message "Expected exactly 54 test files in the source tree."
-    Assert-True -Condition ($excludedTests.Count -eq 54) -Message "Expected exactly 54 excluded test files."
+    Assert-True -Condition ($testFiles.Count -eq 57) -Message "Expected exactly 57 test files in the source tree."
+    Assert-True -Condition ($excludedTests.Count -eq 57) -Message "Expected exactly 57 excluded test files."
     Assert-True -Condition (@(Compare-Object -ReferenceObject $testFiles -DifferenceObject $excludedTests).Count -eq 0) -Message "iOS exclude_filter does not cover the exact test file set."
     Assert-True -Condition ($excludedLegacy.Count -eq 12) -Message "Expected exactly 12 excluded legacy candidate files."
     foreach ($relative in $excludedPaths) {
@@ -274,7 +274,7 @@ try {
     $excludeSha256 = Get-Sha256OfText -Text $iosExclude
 
     Write-Output "iOS settings PASS|marketing_version=1.0.3|build=9|bundle=com.nb0129.mapapa3|team_present=1|arm64=1|device_family=1,2|min_ios=14.0"
-    Write-Output "Release exclude PASS|exact_android_match=1|tests=54|legacy=12|total=66|sha256=$excludeSha256"
+    Write-Output "Release exclude PASS|exact_android_match=1|tests=57|legacy=12|total=69|sha256=$excludeSha256"
     Write-Output "Runtime closure PASS|source_files=$($runtimeFiles.Count)|literal_refs=$($literalReferences.Count)|excluded_legacy_refs=0|native_ios_plugin_framework=0"
     Write-Output "Icon PASS|width=1024|height=1024|alpha_nonopaque=0"
     Write-Output "Git handoff PASS|head_present=1|working_tree_clean=1|tracked_files=$($sourceInventory.Count)|logical_bytes=$logicalBytes|source_set_sha256=$sourceSetSha256|head_alone_sufficient=1|local_manifest_required=0"

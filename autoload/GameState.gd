@@ -1090,8 +1090,22 @@ func player_kakan(kan_id_override: int = -1) -> void:
 	if phase != Phase.PLAYER_TURN: return
 	_do_kakan(0, kan_id_override)
 
+func can_player_skip_naki() -> bool:
+	# ACTION_WAIT also covers an NPC's delayed call. Only the human's
+	# current discard response may be skipped by the naki toggle.
+	return phase == Phase.ACTION_WAIT and not action_is_ron \
+			and action_pon_from > 0 and action_pon_from < players.size() \
+			and action_pon_from == last_discard_player and not last_discarded_tile.is_empty()
+
 func player_skip() -> void:
 	if phase != Phase.ACTION_WAIT: return
+	if action_is_ron:
+		if action_winner_idx != 0: return
+	elif not can_player_skip_naki():
+		return
+	# Consume the opportunity before resuming play; duplicate input must
+	# not carry an old pon source into another ACTION_WAIT.
+	action_pon_from = -1
 	# ロン機会を見逃した → 同順フリテン。リーチ中なら永続フリテンも確定
 	if action_is_ron:
 		players[0].is_doujun_furiten = true
@@ -1188,6 +1202,13 @@ func _do_discard_internal(player_idx: int, hand_idx: int, forced_tsumogiri: bool
 	if _recorder:
 		_recorder.record_discard(player_idx, tile, tile.get("is_riichi_tile", false))
 	phase = Phase.ACTION_WAIT
+	# A newly emitted discard has no player response yet. Clear the previous
+	# opportunity before UI callbacks can attempt to skip it.
+	action_is_ron = false
+	action_pon_from = -1
+	action_minkan_possible = false
+	action_winner_idx = -1
+	action_ron_candidates.clear()
 	emit_signal("tile_discarded", player_idx, tile)
 	_assert_kyoku_invariants("after_discard")
 	_check_actions_after_discard(player_idx, tile)
@@ -1468,9 +1489,9 @@ func _do_pon(player_idx: int, from_idx: int, tile: Dictionary, selected_hand_idx
 	# ポンされた捨て牌にフラグを立てる（河に残るが黒マスクで覆う）
 	_mark_taken_discard(from_idx, tile, "pon")
 	action_minkan_possible = false
-	if player_idx == 0:
-		current_player = player_idx
-		phase = Phase.AFTER_PON
+	action_pon_from = -1
+	current_player = player_idx
+	phase = Phase.AFTER_PON if player_idx == 0 else Phase.NPC_TURN
 	emit_signal("naki_done", player_idx)
 	_assert_kyoku_invariants("after_pon")
 	if player_idx == 0:
@@ -1537,9 +1558,11 @@ func _assert_kyoku_invariants(context: String) -> void:
 		var hand_count: int = p.get("hand", []).size()
 		if hand_count < 0 or hand_count > 14:
 			push_error("Invariant violation [%s]: impossible hand size player=%d hand=%d" % [context, i, hand_count])
-		var total_in_hand_area: int = hand_count + _meld_tile_count(p.get("naki", []))
+		# A kan has four physical tiles but occupies one three-tile meld.
+		# Count effective tiles so a legal replacement draw is not called tahai.
+		var total_in_hand_area: int = hand_count + _meld_tile_count(p.get("naki", [])) - MahjongLogic._count_kantsu(p.get("naki", []))
 		if total_in_hand_area < 10 or total_in_hand_area > 14:
-			push_error("Invariant violation [%s]: hand/meld tile total out of range player=%d hand=%d meld_tiles=%d total=%d" % [context, i, hand_count, _meld_tile_count(p.get("naki", [])), total_in_hand_area])
+			push_error("Invariant violation [%s]: hand/meld tile total out of range player=%d hand=%d meld_tiles=%d effective_total=%d" % [context, i, hand_count, _meld_tile_count(p.get("naki", [])), total_in_hand_area])
 
 func _meld_tile_count(melds: Array) -> int:
 	var count := 0
