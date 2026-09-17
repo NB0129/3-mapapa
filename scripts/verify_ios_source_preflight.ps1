@@ -138,7 +138,7 @@ try {
     Assert-True -Condition ((Get-QuotedSetting -Block $ios -Key "name") -eq "iOS") -Message "Preset 0 must be iOS."
     Assert-True -Condition ((Get-QuotedSetting -Block $ios -Key "platform") -eq "iOS") -Message "Preset 0 platform must be iOS."
     Assert-True -Condition ((Get-QuotedSetting -Block $ios -Key "application/short_version") -eq "1.0.3") -Message "iOS Marketing Version must be 1.0.3."
-    Assert-True -Condition ((Get-QuotedSetting -Block $ios -Key "application/version") -eq "9") -Message "iOS Build Number must be 9."
+    Assert-True -Condition ((Get-QuotedSetting -Block $ios -Key "application/version") -eq "10") -Message "iOS Build Number must be 10."
     Assert-True -Condition ((Get-QuotedSetting -Block $ios -Key "application/bundle_identifier") -eq "com.nb0129.mapapa3") -Message "Unexpected iOS bundle identifier."
     $team = Get-QuotedSetting -Block $ios -Key "application/app_store_team_id"
     Assert-True -Condition (-not [string]::IsNullOrWhiteSpace($team)) -Message "iOS Team must be present."
@@ -273,12 +273,12 @@ try {
     $blankPurposeKeys = @($purposeKeys | Where-Object { [string]::IsNullOrEmpty((Get-QuotedSetting -Block $ios -Key $_)) })
     $excludeSha256 = Get-Sha256OfText -Text $iosExclude
 
-    Write-Output "iOS settings PASS|marketing_version=1.0.3|build=9|bundle=com.nb0129.mapapa3|team_present=1|arm64=1|device_family=1,2|min_ios=14.0"
+    Write-Output "iOS settings PASS|marketing_version=1.0.3|build=10|bundle=com.nb0129.mapapa3|team_present=1|arm64=1|device_family=1,2|min_ios=14.0"
     Write-Output "Release exclude PASS|exact_android_match=1|tests=57|legacy=12|total=69|sha256=$excludeSha256"
     Write-Output "Runtime closure PASS|source_files=$($runtimeFiles.Count)|literal_refs=$($literalReferences.Count)|excluded_legacy_refs=0|native_ios_plugin_framework=0"
     Write-Output "Icon PASS|width=1024|height=1024|alpha_nonopaque=0"
     Write-Output "Git handoff PASS|head_present=1|working_tree_clean=1|tracked_files=$($sourceInventory.Count)|logical_bytes=$logicalBytes|source_set_sha256=$sourceSetSha256|head_alone_sufficient=1|local_manifest_required=0"
-    Write-Output "Version partition PASS|project=1.0.2|ios_marketing=1.0.3|ios_build=9|android_name=1.0.2|android_code=19|android_package=com.sanmapapa"
+    Write-Output "Version partition PASS|project=1.0.2|ios_marketing=1.0.3|ios_build=10|android_name=1.0.2|android_code=19|android_package=com.sanmapapa"
     if ($blankPurposeKeys.Count -gt 0) {
         Write-Output "PASS_WITH_MAC_ACTION_REQUIRED|blank_purpose_strings=$($blankPurposeKeys.Count)|action=delete_unused_Camera_Microphone_Photo_keys_before_Xcode_Archive"
     } else {
