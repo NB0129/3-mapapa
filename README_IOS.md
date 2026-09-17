@@ -1,11 +1,11 @@
-# iOS v1.0.3 / build 10 実機・TestFlight準備メモ
+# iOS v1.0.4 / build 10 実機・TestFlight準備メモ
 
 このメモは、Apple Developer Programへ加入する前にできる準備と、加入後または無料Apple IDでXcode実機実行へ進む時の手順をまとめる。
 
 ## リリース状態の区別
 
-- Apple公式の公開データで、App Store配信中のバージョンが `1.0.2`（2026-08-29公開）であることを2026-09-01に確認した。公開データから内部build番号は取得できない。
-- Appleは公開済みアプリの更新に増分App Store versionを要求するため、このsource treeは次回候補 `Marketing Version 1.0.3 / Build 10` とする。Build 9は2026-09-02にTestFlightへアップロード済みのため再利用せず、修正版をBuild 10として作成する。
+- App Store Connectのサーバ検証で、直前に承認されたバージョンが `1.0.3` であることを2026-09-17に確認した。公開データから内部build番号は取得できない。
+- App Store Connectの検証で、`1.0.3` は承認済みかつ新規buildを受け付けないclosed trainであることを2026-09-17に確認した。このsource treeは次回候補 `Marketing Version 1.0.4 / Build 10` とする。Build 9は2026-09-02にTestFlightへアップロード済みのため再利用せず、修正版をBuild 10として作成する。
 - build 10には、build 9までの修正に加えて、NPCのポン処理中に鳴きを無効化した場合に余分なツモが発生する不具合の修正を含む。
 - Macへ渡す権威は、handoff時に指定したexact Git commitのclean checkoutとする。そのcommitのHEADだけで候補sourceを再現できる。`outputs/` 配下のmanifest等は非commitのローカルreceiptであり、handoff必須物ではない。必要な場合だけclean checkoutから再生成する。
 
@@ -79,7 +79,7 @@
 - Team ID: `W2B76N22QJ`
 - Code Sign Identity: `Apple Development`（Xcode自動署名でアーカイブし、配布時に再署名）
 - Provisioning Profile: 未設定（Xcode自動管理）
-- Marketing Version: `1.0.3`
+- Marketing Version: `1.0.4`
 - Build Number: `10`
 - Minimum iOS: `14.0`
 
@@ -127,14 +127,14 @@ Camera / Microphone / Photo LibraryのPurpose Stringが空なのはGodot 4.6.3�
 - このMacには `~/Library/Application Support/Godot/export_templates/4.6.3.stable/ios.zip` が導入済み。
 - `ios.zip` 内に `godot_apple_embedded.xcodeproj/project.pbxproj` が含まれていることを確認済み。
 
-## Macでのv1.0.3 / build 10最小工程
+## Macでのv1.0.4 / build 10最小工程
 
 1. handoffで指定されたexact Git commitをMacへcheckoutし、clean状態とWindows preflight PASSを確認してから、Godot 4.6.3でiOS presetを `Export Project` する。
 2. `../iOSBuild/mapapa.xcodeproj` をXcodeで開き、`Automatically manage signing` を有効にして正規Teamを選ぶ。
 3. 生成Info.plistから未使用のCamera / Microphone / Photo Library Purpose String exact3を削除し、空値が残っていないことを確認する。
 4. `PrivacyInfo.xcprivacy` のRequired Reason API、entitlementsが不要機能0、`TARGETED_DEVICE_FAMILY=1,2`、arm64、Minimum iOS 14.0を確認する。
 5. Generic iOS Device向けにArchiveし、OrganizerでValidate Appを通す。
-6. App Store Connectへuploadし、`1.0.3 (10)` がTestFlight processingを完了したことを確認する。
+6. App Store Connectへuploadし、`1.0.4 (10)` がTestFlight processingを完了したことを確認する。
 7. iPhone / iPadでSafe Area、横画面、音量、タッチ、発熱を確認する。公開・審査提出は別のオーナー承認まで行わない。
 
 このsourceにはnative iOS plugin / frameworkを追加していない。署名証明書、秘密鍵、Provisioning Profile、Apple ID資格情報はsource treeやローカルreceiptへ保存しない。
